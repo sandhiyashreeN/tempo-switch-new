@@ -1,6 +1,28 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
+let viewWidth = 480;
+let viewHeight = 640;
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  viewWidth = Math.max(280, Math.floor(rect.width));
+  viewHeight = Math.max(320, Math.floor(rect.height));
+
+  canvas.width = Math.floor(viewWidth * dpr);
+  canvas.height = Math.floor(viewHeight * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  if (state && state.player) {
+    state.player.y = viewHeight - 72;
+    state.player.x = Math.max(
+      state.player.radius + 8,
+      Math.min(viewWidth - state.player.radius - 8, state.player.x)
+    );
+  }
+}
+
 const scoreEl = document.getElementById("score");
 const highScoreEl = document.getElementById("high-score");
 const tempoEl = document.getElementById("tempo");
@@ -28,8 +50,8 @@ const state = {
   spawnTimer: 0,
   keys: { left: false, right: false },
   player: {
-    x: canvas.width / 2,
-    y: canvas.height - 84,
+    x: viewWidth / 2,
+    y: viewHeight - 72,
     radius: 16,
     speed: 340,
     phase: 0
@@ -44,7 +66,8 @@ function resetGame() {
   state.spawnTimer = 0;
   state.obstacles = [];
   state.particles = [];
-  state.player.x = canvas.width / 2;
+  state.player.x = viewWidth / 2;
+  state.player.y = viewHeight - 72;
   state.player.phase = 0;
   state.paused = false;
   updateHud();
@@ -84,8 +107,8 @@ function spawnParticles(x, y, color, count = 12) {
 
 function spawnObstacle() {
   const phase = Math.random() < 0.5 ? 0 : 1;
-  const gapWidth = Math.max(96, 150 - state.tempo * 8);
-  const gapX = 24 + Math.random() * (canvas.width - gapWidth - 48);
+  const gapWidth = Math.max(90, Math.min(150, viewWidth * 0.34) - state.tempo * 8);
+  const gapX = 20 + Math.random() * Math.max(20, viewWidth - gapWidth - 40);
 
   state.obstacles.push({
     y: -24,
@@ -133,7 +156,7 @@ function update(dt) {
   const p = state.player;
   if (state.keys.left) p.x -= p.speed * dt;
   if (state.keys.right) p.x += p.speed * dt;
-  p.x = Math.max(p.radius + 8, Math.min(canvas.width - p.radius - 8, p.x));
+  p.x = Math.max(p.radius + 8, Math.min(viewWidth - p.radius - 8, p.x));
 
   state.tempo = 1 + Math.min(2.5, state.score * 0.04);
   const fallSpeed = 190 * state.tempo;
@@ -165,7 +188,7 @@ function update(dt) {
       updateHud();
     }
 
-    if (obs.y > canvas.height + 40) {
+    if (obs.y > viewHeight + 40) {
       state.obstacles.splice(i, 1);
     }
   }
@@ -180,15 +203,15 @@ function update(dt) {
 }
 
 function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.clearRect(0, 0, viewWidth, viewHeight);
 
   // Subtle background grid
   ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
   ctx.lineWidth = 1;
-  for (let x = 0; x < canvas.width; x += 40) {
+  for (let x = 0; x < viewWidth; x += 40) {
     ctx.beginPath();
     ctx.moveTo(x, 0);
-    ctx.lineTo(x, canvas.height);
+    ctx.lineTo(x, viewHeight);
     ctx.stroke();
   }
 
@@ -205,8 +228,8 @@ function draw() {
     }
     // Right bar
     const rightStart = obs.gapX + obs.gapWidth;
-    if (rightStart < canvas.width) {
-      ctx.fillRect(rightStart, obs.y, canvas.width - rightStart, obs.height);
+    if (rightStart < viewWidth) {
+      ctx.fillRect(rightStart, obs.y, viewWidth - rightStart, obs.height);
     }
   }
 
@@ -278,3 +301,6 @@ startBtn.addEventListener("click", () => {
   if (state.paused) togglePause();
   else startGame();
 });
+
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
