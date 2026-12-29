@@ -119,6 +119,21 @@ function resetGame() {
     state.jumpPads = [
       { x: viewWidth * 0.45, y: viewHeight - 62, width: 48, height: 10, phase: 0 }
     ];
+  } else if (state.levelNumber === 2) {
+    // Medium purple-themed level: 3 moving platforms & 2 moving spikes
+    state.spikes = [
+      { x: viewWidth * 0.3, y: viewHeight - 72, width: 32, height: 18, vx: 85, phase: 1 },
+      { x: viewWidth * 0.65, y: viewHeight - 72, width: 32, height: 18, vx: -95, phase: 0 }
+    ];
+    state.platforms = [
+      { x: viewWidth * 0.15, y: viewHeight - 165, width: 100, height: 12, vx: 95, phase: 0 },
+      { x: viewWidth * 0.55, y: viewHeight - 245, width: 92, height: 12, vx: -110, phase: 1 },
+      { x: viewWidth * 0.35, y: viewHeight - 325, width: 88, height: 12, vx: 125, phase: 0 }
+    ];
+    state.jumpPads = [
+      { x: viewWidth * 0.16, y: viewHeight - 62, width: 44, height: 10, phase: 0 },
+      { x: viewWidth * 0.8, y: viewHeight - 62, width: 44, height: 10, phase: 1 }
+    ];
   } else {
     state.spikes = [
       { x: viewWidth * 0.45, y: viewHeight - 72, width: 32, height: 18, vx: 85, phase: 1 }
@@ -275,6 +290,21 @@ function togglePause() {
     playBtn.textContent = "RESUME";
     showView(menuView);
     overlay.classList.remove("hidden");
+  } else if (state.levelNumber === 2) {
+    // Medium purple-themed level: 3 moving platforms & 2 moving spikes
+    state.spikes = [
+      { x: viewWidth * 0.3, y: viewHeight - 72, width: 32, height: 18, vx: 85, phase: 1 },
+      { x: viewWidth * 0.65, y: viewHeight - 72, width: 32, height: 18, vx: -95, phase: 0 }
+    ];
+    state.platforms = [
+      { x: viewWidth * 0.15, y: viewHeight - 165, width: 100, height: 12, vx: 95, phase: 0 },
+      { x: viewWidth * 0.55, y: viewHeight - 245, width: 92, height: 12, vx: -110, phase: 1 },
+      { x: viewWidth * 0.35, y: viewHeight - 325, width: 88, height: 12, vx: 125, phase: 0 }
+    ];
+    state.jumpPads = [
+      { x: viewWidth * 0.16, y: viewHeight - 62, width: 44, height: 10, phase: 0 },
+      { x: viewWidth * 0.8, y: viewHeight - 62, width: 44, height: 10, phase: 1 }
+    ];
   } else {
     overlay.classList.add("hidden");
     state.lastTime = performance.now();
@@ -328,6 +358,21 @@ function update(dt) {
     p.vx += inputDir * p.accel * state.tempo * dt;
     p.vx = Math.max(-effectiveSpeed, Math.min(effectiveSpeed, p.vx));
     p.facing = inputDir;
+  } else if (state.levelNumber === 2) {
+    // Medium purple-themed level: 3 moving platforms & 2 moving spikes
+    state.spikes = [
+      { x: viewWidth * 0.3, y: viewHeight - 72, width: 32, height: 18, vx: 85, phase: 1 },
+      { x: viewWidth * 0.65, y: viewHeight - 72, width: 32, height: 18, vx: -95, phase: 0 }
+    ];
+    state.platforms = [
+      { x: viewWidth * 0.15, y: viewHeight - 165, width: 100, height: 12, vx: 95, phase: 0 },
+      { x: viewWidth * 0.55, y: viewHeight - 245, width: 92, height: 12, vx: -110, phase: 1 },
+      { x: viewWidth * 0.35, y: viewHeight - 325, width: 88, height: 12, vx: 125, phase: 0 }
+    ];
+    state.jumpPads = [
+      { x: viewWidth * 0.16, y: viewHeight - 62, width: 44, height: 10, phase: 0 },
+      { x: viewWidth * 0.8, y: viewHeight - 62, width: 44, height: 10, phase: 1 }
+    ];
   } else {
     const drop = p.friction * state.tempo * dt;
     if (Math.abs(p.vx) <= drop) p.vx = 0;
@@ -407,6 +452,21 @@ function update(dt) {
     p.animState = p.vy < 0 ? "jumping" : "falling";
   } else if (moving) {
     p.animState = "running";
+  } else if (state.levelNumber === 2) {
+    // Medium purple-themed level: 3 moving platforms & 2 moving spikes
+    state.spikes = [
+      { x: viewWidth * 0.3, y: viewHeight - 72, width: 32, height: 18, vx: 85, phase: 1 },
+      { x: viewWidth * 0.65, y: viewHeight - 72, width: 32, height: 18, vx: -95, phase: 0 }
+    ];
+    state.platforms = [
+      { x: viewWidth * 0.15, y: viewHeight - 165, width: 100, height: 12, vx: 95, phase: 0 },
+      { x: viewWidth * 0.55, y: viewHeight - 245, width: 92, height: 12, vx: -110, phase: 1 },
+      { x: viewWidth * 0.35, y: viewHeight - 325, width: 88, height: 12, vx: 125, phase: 0 }
+    ];
+    state.jumpPads = [
+      { x: viewWidth * 0.16, y: viewHeight - 62, width: 44, height: 10, phase: 0 },
+      { x: viewWidth * 0.8, y: viewHeight - 62, width: 44, height: 10, phase: 1 }
+    ];
   } else {
     p.animState = "idle";
   }
@@ -552,7 +612,10 @@ function drawBackground() {
 
   // Geometric diamond/grid lattice
   ctx.save();
-  ctx.strokeStyle = `rgba(0, 229, 255, ${0.06 + beatPulse * 0.05})`;
+  const isPurpleTheme = state.levelNumber === 2;
+  ctx.strokeStyle = isPurpleTheme
+    ? `rgba(184, 77, 255, ${0.08 + beatPulse * 0.06})`
+    : `rgba(0, 229, 255, ${0.06 + beatPulse * 0.05})`;
   ctx.lineWidth = 1;
   const step = 48;
   for (let x = -step; x < viewWidth + step; x += step) {
@@ -698,6 +761,21 @@ function drawPlayer() {
     ctx.lineTo(0, 14 + flicker);
     ctx.closePath();
     ctx.fill();
+  } else if (state.levelNumber === 2) {
+    // Medium purple-themed level: 3 moving platforms & 2 moving spikes
+    state.spikes = [
+      { x: viewWidth * 0.3, y: viewHeight - 72, width: 32, height: 18, vx: 85, phase: 1 },
+      { x: viewWidth * 0.65, y: viewHeight - 72, width: 32, height: 18, vx: -95, phase: 0 }
+    ];
+    state.platforms = [
+      { x: viewWidth * 0.15, y: viewHeight - 165, width: 100, height: 12, vx: 95, phase: 0 },
+      { x: viewWidth * 0.55, y: viewHeight - 245, width: 92, height: 12, vx: -110, phase: 1 },
+      { x: viewWidth * 0.35, y: viewHeight - 325, width: 88, height: 12, vx: 125, phase: 0 }
+    ];
+    state.jumpPads = [
+      { x: viewWidth * 0.16, y: viewHeight - 62, width: 44, height: 10, phase: 0 },
+      { x: viewWidth * 0.8, y: viewHeight - 62, width: 44, height: 10, phase: 1 }
+    ];
   } else {
     // Falling: flared air-brake fins
     ctx.fillStyle = pPhase.color;

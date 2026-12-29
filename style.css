@@ -245,6 +245,11 @@ canvas {
   font-weight: 700;
 }
 
+.purple-text {
+  color: #b84dff;
+  font-weight: 700;
+}
+
 .level-grid {
   width: 100%;
   display: grid;
