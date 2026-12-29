@@ -186,15 +186,16 @@ function update(dt) {
   const p = state.player;
   p.animTime += dt;
 
+  const effectiveSpeed = p.speed * (state.tempo / state.baseTempo);
   let moving = false;
   if (state.keys.left) {
-    p.x -= p.speed * dt;
+    p.x -= effectiveSpeed * dt;
     p.facing = -1;
     moving = true;
     state.mouseTargetX = null;
   }
   if (state.keys.right) {
-    p.x += p.speed * dt;
+    p.x += effectiveSpeed * dt;
     p.facing = 1;
     moving = true;
     state.mouseTargetX = null;
@@ -202,7 +203,7 @@ function update(dt) {
   if (!state.keys.left && !state.keys.right && state.mouseTargetX !== null) {
     const dx = state.mouseTargetX - p.x;
     if (Math.abs(dx) > 4) {
-      const step = Math.sign(dx) * Math.min(Math.abs(dx), p.speed * dt);
+      const step = Math.sign(dx) * Math.min(Math.abs(dx), effectiveSpeed * dt);
       p.x += step;
       p.facing = Math.sign(dx);
       moving = true;
@@ -268,9 +269,9 @@ function update(dt) {
 
   for (let i = state.particles.length - 1; i >= 0; i--) {
     const pt = state.particles[i];
-    pt.x += pt.vx * dt;
-    pt.y += pt.vy * dt;
-    pt.life -= dt;
+    pt.x += pt.vx * dt * state.tempo;
+    pt.y += pt.vy * dt * state.tempo;
+    pt.life -= dt * state.tempo;
     if (pt.life <= 0) state.particles.splice(i, 1);
   }
 }
@@ -471,8 +472,18 @@ function jumpPlayer() {
   spawnParticles(state.player.x, state.player.y + 14, PHASES[state.player.phase].color, 8);
 }
 
+function setTempoMode(tempo, speed) {
+  state.baseTempo = tempo;
+  state.player.speed = speed;
+  state.tempo = state.baseTempo + Math.min(2.5, state.score * 0.04);
+  updateHud();
+}
+
 // Input listeners
 window.addEventListener("keydown", (e) => {
+  if (e.key === "1") setTempoMode(0.7, 240);
+  if (e.key === "2") setTempoMode(1.0, 340);
+  if (e.key === "3") setTempoMode(1.5, 460);
   if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") state.keys.left = true;
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") state.keys.right = true;
   if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
@@ -546,9 +557,7 @@ levelCards.forEach((card) => {
   card.addEventListener("click", () => {
     levelCards.forEach((c) => c.classList.remove("active"));
     card.classList.add("active");
-    state.baseTempo = Number(card.dataset.tempo || 1);
-    state.player.speed = Number(card.dataset.speed || 340);
-    tempoEl.textContent = `${state.baseTempo.toFixed(1)}x`;
+    setTempoMode(Number(card.dataset.tempo || 1), Number(card.dataset.speed || 340));
   });
 });
 
