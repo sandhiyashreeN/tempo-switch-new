@@ -255,10 +255,15 @@ canvas {
   font-weight: 700;
 }
 
+.gold-text {
+  color: #ffd700;
+  font-weight: 700;
+}
+
 .level-grid {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
 

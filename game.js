@@ -138,7 +138,7 @@ function resetGame() {
       { x: viewWidth * 0.16, y: viewHeight - 62, width: 44, height: 10, phase: 0 },
       { x: viewWidth * 0.8, y: viewHeight - 62, width: 44, height: 10, phase: 1 }
     ];
-  } else {
+  } else if (state.levelNumber === 3) {
     // Hard/Fast level: 3 patrolling spikes + narrow shifting platforms for difficult jumping
     state.spikes = [
       { x: viewWidth * 0.22, y: viewHeight - 72, width: 32, height: 18, vx: 110, phase: 1 },
@@ -156,6 +156,27 @@ function resetGame() {
     ];
     state.rotators = [
       { x: viewWidth * 0.5, y: viewHeight * 0.42, radius: 28, angle: 0, rotSpeed: 3.4, phase: 1 }
+    ];
+  } else {
+    // Extreme Gold Final Level: narrow platforms, 4 spikes, 2 counter-rotating hazards
+    state.spikes = [
+      { x: viewWidth * 0.16, y: viewHeight - 72, width: 30, height: 18, vx: 130, phase: 0 },
+      { x: viewWidth * 0.38, y: viewHeight - 72, width: 30, height: 18, vx: -140, phase: 1 },
+      { x: viewWidth * 0.62, y: viewHeight - 72, width: 30, height: 18, vx: 145, phase: 0 },
+      { x: viewWidth * 0.84, y: viewHeight - 72, width: 30, height: 18, vx: -155, phase: 1 }
+    ];
+    state.platforms = [
+      { x: viewWidth * 0.15, y: viewHeight - 175, baseY: viewHeight - 175, width: 58, height: 11, vx: 155, shiftAmp: 26, shiftSpeed: 4.0, phase: 0 },
+      { x: viewWidth * 0.65, y: viewHeight - 275, baseY: viewHeight - 275, width: 56, height: 11, vx: -170, shiftAmp: 28, shiftSpeed: 4.4, phase: 1 },
+      { x: viewWidth * 0.38, y: viewHeight - 375, baseY: viewHeight - 375, width: 54, height: 11, vx: 185, shiftAmp: 26, shiftSpeed: 4.8, phase: 0 }
+    ];
+    state.jumpPads = [
+      { x: viewWidth * 0.12, y: viewHeight - 62, width: 36, height: 10, phase: 0 },
+      { x: viewWidth * 0.84, y: viewHeight - 62, width: 36, height: 10, phase: 1 }
+    ];
+    state.rotators = [
+      { x: viewWidth * 0.32, y: viewHeight * 0.38, radius: 28, angle: 0, rotSpeed: 4.2, phase: 0 },
+      { x: viewWidth * 0.68, y: viewHeight * 0.48, radius: 28, angle: 0, rotSpeed: -4.4, phase: 1 }
     ];
   }
   state.player.x = viewWidth / 2;
@@ -526,19 +547,21 @@ function update(dt) {
   p.scaleY += (targetScaleY - p.scaleY) * lerp;
   p.tilt += (targetTilt - p.tilt) * lerp;
 
-  // Level 3 (Hard Red): frequent automatic tempo changes
-  if (state.levelNumber === 3) {
+  // Level 3 & 4: frequent automatic tempo changes
+  if (state.levelNumber >= 3) {
     state.tempoShiftTimer += dt;
-    if (state.tempoShiftTimer >= 5) {
+    const shiftEvery = state.levelNumber === 4 ? 3.8 : 5;
+    if (state.tempoShiftTimer >= shiftEvery) {
       state.tempoShiftTimer = 0;
-      const tempos = [1.2, 1.5, 1.85];
+      const tempos = state.levelNumber === 4 ? [1.5, 1.8, 2.1] : [1.2, 1.5, 1.85];
       state.baseTempo = tempos[Math.floor(Math.random() * tempos.length)];
-      spawnParticles(p.x, p.y, "#ff3b5c", 10);
+      spawnParticles(p.x, p.y, state.levelNumber === 4 ? "#ffd700" : "#ff3b5c", 10);
     }
   }
 
   state.tempo = state.baseTempo + Math.min(2.5, state.score * 0.04);
-  const fallSpeed = (state.levelNumber === 3 ? 235 : 190) * state.tempo;
+  const baseFall = state.levelNumber === 4 ? 260 : state.levelNumber === 3 ? 235 : 190;
+  const fallSpeed = baseFall * state.tempo;
   const spawnInterval = Math.max(0.55, 1.35 - (state.tempo - 1) * 0.25);
 
   state.spawnTimer += dt;
@@ -685,11 +708,14 @@ function drawBackground() {
   ctx.save();
   const isPurpleTheme = state.levelNumber === 2;
   const isRedTheme = state.levelNumber === 3;
-  ctx.strokeStyle = isRedTheme
-    ? `rgba(255, 59, 92, ${0.09 + beatPulse * 0.07})`
-    : isPurpleTheme
-      ? `rgba(184, 77, 255, ${0.08 + beatPulse * 0.06})`
-      : `rgba(0, 229, 255, ${0.06 + beatPulse * 0.05})`;
+  const isGoldTheme = state.levelNumber === 4;
+  ctx.strokeStyle = isGoldTheme
+    ? `rgba(255, 215, 0, ${0.09 + beatPulse * 0.08})`
+    : isRedTheme
+      ? `rgba(255, 59, 92, ${0.09 + beatPulse * 0.07})`
+      : isPurpleTheme
+        ? `rgba(184, 77, 255, ${0.08 + beatPulse * 0.06})`
+        : `rgba(0, 229, 255, ${0.06 + beatPulse * 0.05})`;
   ctx.lineWidth = 1;
   const step = 48;
   for (let x = -step; x < viewWidth + step; x += step) {
