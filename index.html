@@ -28,11 +28,55 @@
 
       <div id="overlay" class="overlay">
         <h1 id="overlay-title">TEMPO SWITCH</h1>
-        <p id="overlay-subtitle">
-          Move with <strong>← →</strong> or <strong>A D</strong>.<br />
-          Press <strong>SPACE</strong> to switch phase &amp; pass matching gates!
-        </p>
-        <button id="start-btn" class="btn">START GAME</button>
+
+        <div id="menu-view" class="menu-view">
+          <p id="overlay-subtitle">
+            Switch phases, dodge barriers, and ride the beat.
+          </p>
+          <div class="menu-buttons">
+            <button id="play-btn" class="btn btn-primary">PLAY</button>
+            <button id="instructions-btn" class="btn btn-secondary">INSTRUCTIONS</button>
+            <button id="levels-btn" class="btn btn-secondary">LEVEL SELECTION</button>
+            <button id="exit-btn" class="btn btn-danger">EXIT</button>
+          </div>
+        </div>
+
+        <div id="instructions-view" class="sub-view hidden">
+          <p class="sub-text">
+            Move with <strong>← →</strong> or <strong>A / D</strong>.<br />
+            Press <strong>SPACE</strong> or <strong>Click/Tap</strong> to switch between
+            <span class="cyan-text">Cyan</span> and <span class="magenta-text">Magenta</span>.<br />
+            Pass through gaps or match the barrier's color!
+          </p>
+          <button class="btn btn-secondary back-btn">BACK</button>
+        </div>
+
+        <div id="levels-view" class="sub-view hidden">
+          <div class="level-grid">
+            <button class="level-card active" data-tempo="0.8">
+              <span class="level-name">EASY</span>
+              <span class="level-speed">0.8x Tempo</span>
+            </button>
+            <button class="level-card" data-tempo="1.0">
+              <span class="level-name">NORMAL</span>
+              <span class="level-speed">1.0x Tempo</span>
+            </button>
+            <button class="level-card" data-tempo="1.4">
+              <span class="level-name">HARD</span>
+              <span class="level-speed">1.4x Tempo</span>
+            </button>
+            <button class="level-card" data-tempo="1.8">
+              <span class="level-name">HYPER</span>
+              <span class="level-speed">1.8x Tempo</span>
+            </button>
+          </div>
+          <button class="btn btn-secondary back-btn">BACK</button>
+        </div>
+
+        <div id="exit-view" class="sub-view hidden">
+          <p class="sub-text">Thanks for playing <strong>TEMPO SWITCH</strong>!</p>
+          <button class="btn btn-primary back-btn">RETURN TO MENU</button>
+        </div>
       </div>
     </div>
 

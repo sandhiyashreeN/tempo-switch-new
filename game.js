@@ -29,7 +29,16 @@ const tempoEl = document.getElementById("tempo");
 const overlay = document.getElementById("overlay");
 const overlayTitle = document.getElementById("overlay-title");
 const overlaySubtitle = document.getElementById("overlay-subtitle");
-const startBtn = document.getElementById("start-btn");
+const menuView = document.getElementById("menu-view");
+const instructionsView = document.getElementById("instructions-view");
+const levelsView = document.getElementById("levels-view");
+const exitView = document.getElementById("exit-view");
+const playBtn = document.getElementById("play-btn");
+const instructionsBtn = document.getElementById("instructions-btn");
+const levelsBtn = document.getElementById("levels-btn");
+const exitBtn = document.getElementById("exit-btn");
+const backBtns = document.querySelectorAll(".back-btn");
+const levelCards = document.querySelectorAll(".level-card");
 
 const PHASES = [
   { name: "cyan", color: "#00e5ff", glow: "rgba(0, 229, 255, 0.45)" },
@@ -45,6 +54,7 @@ const state = {
   running: false,
   paused: false,
   score: 0,
+  baseTempo: 1,
   tempo: 1,
   lastTime: 0,
   spawnTimer: 0,
@@ -63,7 +73,7 @@ const state = {
 
 function resetGame() {
   state.score = 0;
-  state.tempo = 1;
+  state.tempo = state.baseTempo;
   state.spawnTimer = 0;
   state.obstacles = [];
   state.particles = [];
@@ -129,12 +139,18 @@ function startGame() {
   requestAnimationFrame(loop);
 }
 
+function showView(view) {
+  [menuView, instructionsView, levelsView, exitView].forEach((v) => v.classList.add("hidden"));
+  view.classList.remove("hidden");
+}
+
 function gameOver() {
   state.running = false;
   spawnParticles(state.player.x, state.player.y, "#ffffff", 24);
   overlayTitle.textContent = "GAME OVER";
-  overlaySubtitle.innerHTML = `Final Score: <strong>${state.score}</strong><br />Press <strong>START</strong> or <strong>SPACE</strong> to play again.`;
-  startBtn.textContent = "PLAY AGAIN";
+  overlaySubtitle.innerHTML = `Final Score: <strong>${state.score}</strong><br />Press <strong>PLAY</strong> or <strong>SPACE</strong> to try again.`;
+  playBtn.textContent = "PLAY AGAIN";
+  showView(menuView);
   overlay.classList.remove("hidden");
 }
 
@@ -143,8 +159,9 @@ function togglePause() {
   state.paused = !state.paused;
   if (state.paused) {
     overlayTitle.textContent = "PAUSED";
-    overlaySubtitle.textContent = "Press P to resume.";
-    startBtn.textContent = "RESUME";
+    overlaySubtitle.textContent = "Press P to resume or choose an option.";
+    playBtn.textContent = "RESUME";
+    showView(menuView);
     overlay.classList.remove("hidden");
   } else {
     overlay.classList.add("hidden");
@@ -160,7 +177,7 @@ function update(dt) {
   if (state.keys.right) p.x += p.speed * dt;
   p.x = Math.max(p.radius + 8, Math.min(viewWidth - p.radius - 8, p.x));
 
-  state.tempo = 1 + Math.min(2.5, state.score * 0.04);
+  state.tempo = state.baseTempo + Math.min(2.5, state.score * 0.04);
   const fallSpeed = 190 * state.tempo;
   const spawnInterval = Math.max(0.55, 1.35 - (state.tempo - 1) * 0.25);
 
@@ -348,9 +365,43 @@ canvas.addEventListener("pointerdown", () => {
   if (state.running && !state.paused) switchPhase();
 });
 
-startBtn.addEventListener("click", () => {
+playBtn.addEventListener("click", () => {
   if (state.paused) togglePause();
   else startGame();
+});
+
+instructionsBtn.addEventListener("click", () => {
+  overlayTitle.textContent = "INSTRUCTIONS";
+  showView(instructionsView);
+});
+
+levelsBtn.addEventListener("click", () => {
+  overlayTitle.textContent = "SELECT LEVEL";
+  showView(levelsView);
+});
+
+exitBtn.addEventListener("click", () => {
+  state.running = false;
+  state.paused = false;
+  overlayTitle.textContent = "GOODBYE";
+  showView(exitView);
+});
+
+backBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    overlayTitle.textContent = "TEMPO SWITCH";
+    playBtn.textContent = state.paused ? "RESUME" : "PLAY";
+    showView(menuView);
+  });
+});
+
+levelCards.forEach((card) => {
+  card.addEventListener("click", () => {
+    levelCards.forEach((c) => c.classList.remove("active"));
+    card.classList.add("active");
+    state.baseTempo = Number(card.dataset.tempo || 1);
+    tempoEl.textContent = `${state.baseTempo.toFixed(1)}x`;
+  });
 });
 
 window.addEventListener("resize", resizeCanvas);
