@@ -48,6 +48,7 @@ const state = {
   tempo: 1,
   lastTime: 0,
   spawnTimer: 0,
+  beatTime: 0,
   keys: { left: false, right: false },
   player: {
     x: viewWidth / 2,
@@ -153,6 +154,7 @@ function togglePause() {
 }
 
 function update(dt) {
+  state.beatTime += dt * state.tempo * 2.2;
   const p = state.player;
   if (state.keys.left) p.x -= p.speed * dt;
   if (state.keys.right) p.x += p.speed * dt;
@@ -202,18 +204,67 @@ function update(dt) {
   }
 }
 
-function draw() {
-  ctx.clearRect(0, 0, viewWidth, viewHeight);
+function drawBackground() {
+  // Deep futuristic gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, viewHeight);
+  grad.addColorStop(0, "#070913");
+  grad.addColorStop(0.5, "#0d1226");
+  grad.addColorStop(1, "#090b18");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, viewWidth, viewHeight);
 
-  // Subtle background grid
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
+  const beatPulse = 0.5 + 0.5 * Math.sin(state.beatTime * Math.PI * 2);
+  const scrollY = (state.beatTime * 36) % 48;
+
+  // Geometric diamond/grid lattice
+  ctx.save();
+  ctx.strokeStyle = `rgba(0, 229, 255, ${0.06 + beatPulse * 0.05})`;
   ctx.lineWidth = 1;
-  for (let x = 0; x < viewWidth; x += 40) {
+  const step = 48;
+  for (let x = -step; x < viewWidth + step; x += step) {
+    for (let y = -step + scrollY; y < viewHeight + step; y += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, y - 14);
+      ctx.lineTo(x + 14, y);
+      ctx.lineTo(x, y + 14);
+      ctx.lineTo(x - 14, y);
+      ctx.closePath();
+      ctx.stroke();
+    }
+  }
+
+  // Beat-synced concentric neon rings
+  const cx = viewWidth / 2;
+  const cy = viewHeight * 0.42;
+  for (let i = 0; i < 3; i++) {
+    const phase = (state.beatTime * 0.45 + i / 3) % 1;
+    const radius = 30 + phase * Math.min(viewWidth, viewHeight) * 0.55;
+    ctx.strokeStyle = i % 2 === 0
+      ? `rgba(0, 229, 255, ${(1 - phase) * 0.16})`
+      : `rgba(255, 46, 147, ${(1 - phase) * 0.16})`;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, viewHeight);
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
     ctx.stroke();
   }
+
+  // Animated music equalizer bars along the bottom
+  const barCount = 24;
+  const barWidth = viewWidth / barCount;
+  for (let i = 0; i < barCount; i++) {
+    const wave = Math.abs(Math.sin(state.beatTime * 3.2 + i * 0.45));
+    const barHeight = 10 + wave * (34 + beatPulse * 24);
+    ctx.fillStyle = i % 2 === 0
+      ? "rgba(0, 229, 255, 0.18)"
+      : "rgba(255, 46, 147, 0.18)";
+    ctx.fillRect(i * barWidth + 2, viewHeight - barHeight, barWidth - 4, barHeight);
+  }
+  ctx.restore();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, viewWidth, viewHeight);
+  drawBackground();
 
   // Obstacles
   for (const obs of state.obstacles) {
