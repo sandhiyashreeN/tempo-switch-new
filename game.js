@@ -43,6 +43,65 @@ const exitBtn = document.getElementById("exit-btn");
 const backBtns = document.querySelectorAll(".back-btn");
 const levelCards = document.querySelectorAll(".level-card");
 
+// Web Audio API Synthesizer for Background Music & SFX
+const AudioEngine = {
+  ctx: null,
+  nextNoteTime: 0,
+  step: 0,
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume();
+    }
+  },
+  playTone(freq, duration, type = "sine", vol = 0.08, slideTo = null) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  },
+  playJump() { this.playTone(260, 0.14, "triangle", 0.1, 560); },
+  playLand() { this.playTone(110, 0.08, "sine", 0.08, 60); },
+  playSwitch() { this.playTone(520, 0.1, "sawtooth", 0.07, 780); },
+  playScore() { this.playTone(660, 0.12, "sine", 0.09, 990); },
+  playPad() { this.playTone(320, 0.22, "square", 0.08, 880); },
+  playGameOver() { this.playTone(300, 0.45, "sawtooth", 0.12, 70); },
+  updateMusic() {
+    if (!this.ctx || !state.running || state.paused) return;
+    const now = this.ctx.currentTime;
+    if (this.nextNoteTime < now) this.nextNoteTime = now;
+    const stepDur = 0.24 / Math.max(0.5, state.tempo);
+    const notes = [110, 110, 146.83, 130.81, 110, 164.81, 146.83, 196];
+    while (this.nextNoteTime < now + 0.12) {
+      const freq = notes[this.step % notes.length];
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, this.nextNoteTime);
+      gain.gain.setValueAtTime(0.045, this.nextNoteTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.nextNoteTime + stepDur * 0.85);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(this.nextNoteTime);
+      osc.stop(this.nextNoteTime + stepDur * 0.9);
+      this.nextNoteTime += stepDur;
+      this.step++;
+    }
+  }
+};
+
 const PHASES = [
   { name: "cyan", color: "#00e5ff", glow: "rgba(0, 229, 255, 0.45)" },
   { name: "magenta", color: "#ff2e93", glow: "rgba(255, 46, 147, 0.45)" }
@@ -213,6 +272,7 @@ function updateHud() {
 function switchPhase() {
   if (!state.running || state.paused) return;
   state.player.phase = state.player.phase === 0 ? 1 : 0;
+  AudioEngine.playSwitch();
   if (state.levelNumber === 1 && state.tutorialStep === 0) {
     state.tutorialStep = 1;
     state.tutorialTimer = 0;
@@ -302,6 +362,7 @@ function spawnObstacle() {
 }
 
 function startGame() {
+  AudioEngine.init();
   resetGame();
   state.running = true;
   state.statusText = "PLAYING";
@@ -319,6 +380,7 @@ function showView(view) {
 function gameOver(reason = "GAME OVER") {
   state.running = false;
   state.statusText = reason;
+  AudioEngine.playGameOver();
   updateHud();
   spawnParticles(state.player.x, state.player.y, "#ffffff", 24);
   overlayTitle.textContent = reason;
@@ -380,6 +442,7 @@ function update(dt) {
   timerEl.textContent = `${Math.ceil(state.timeLeft)}s`;
 
   state.beatTime += dt * state.tempo * 2.2;
+  AudioEngine.updateMusic();
   if (state.levelNumber === 1 && state.tutorialStep > 0 && state.tutorialStep < 3) {
     state.tutorialTimer += dt;
     if (state.tutorialTimer > 3.5) {
@@ -462,6 +525,7 @@ function update(dt) {
       if (!p.onGround && p.vy > 80) {
         p.landSquash = 1;
         state.score += 1;
+        AudioEngine.playLand();
         updateHud();
         spawnParticles(p.x, plat.y, "#ffffff", 6);
       }
@@ -479,6 +543,7 @@ function update(dt) {
       if (!p.onGround && p.vy > 80) {
         p.landSquash = 1;
         state.score += 1;
+        AudioEngine.playLand();
         updateHud();
         spawnParticles(p.x, groundY + p.radius, "#ffffff", 6);
       }
@@ -495,6 +560,7 @@ function update(dt) {
     if (circleIntersectsRect(p.x, p.y, p.radius, pad.x, pad.y, pad.width, pad.height)) {
       p.vy = p.jumpForce * 1.35;
       p.onGround = false;
+      AudioEngine.playPad();
       spawnParticles(pad.x + pad.width / 2, pad.y, PHASES[pad.phase].color, 14);
     }
   }
@@ -675,6 +741,7 @@ function update(dt) {
     const dist = Math.hypot(p.x - orb.x, p.y - orb.y);
     if (dist < p.radius + orb.radius) {
       state.score += 3;
+      AudioEngine.playScore();
       updateHud();
       spawnParticles(orb.x, orb.y, PHASES[orb.phase].color, 16);
       state.orbs.splice(i, 1);
@@ -1045,6 +1112,7 @@ function jumpPlayer() {
   if (!state.running || state.paused || !state.player.onGround) return;
   state.player.vy = state.player.jumpForce;
   state.player.onGround = false;
+  AudioEngine.playJump();
   spawnParticles(state.player.x, state.player.y + 14, PHASES[state.player.phase].color, 8);
 }
 
