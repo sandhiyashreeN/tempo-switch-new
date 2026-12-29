@@ -75,6 +75,9 @@ const state = {
     maxFallSpeed: 720,
     onGround: true,
     landSquash: 0,
+    scaleX: 1,
+    scaleY: 1,
+    tilt: 0,
     animState: "idle",
     animTime: 0,
     facing: 1,
@@ -321,14 +324,38 @@ function update(dt) {
     }
   }
 
-  // Determine animation state
+  // Determine animation state (idle, running, jumping, falling)
   if (!p.onGround) {
-    p.animState = "jumping";
+    p.animState = p.vy < 0 ? "jumping" : "falling";
   } else if (moving) {
     p.animState = "running";
   } else {
     p.animState = "idle";
   }
+
+  // Smoothly interpolate squash/stretch and tilt
+  let targetScaleX = 1;
+  let targetScaleY = 1;
+  let targetTilt = 0;
+
+  if (p.landSquash > 0) {
+    targetScaleX = 1 + p.landSquash * 0.28;
+    targetScaleY = 1 - p.landSquash * 0.24;
+  } else if (p.animState === "jumping") {
+    targetScaleX = 0.86;
+    targetScaleY = 1.2;
+  } else if (p.animState === "falling") {
+    targetScaleX = 0.92;
+    targetScaleY = 1.1;
+    targetTilt = (p.vx / effectiveSpeed) * 0.12;
+  } else if (p.animState === "running") {
+    targetTilt = (p.vx / effectiveSpeed) * 0.16;
+  }
+
+  const lerp = Math.min(1, dt * 16);
+  p.scaleX += (targetScaleX - p.scaleX) * lerp;
+  p.scaleY += (targetScaleY - p.scaleY) * lerp;
+  p.tilt += (targetTilt - p.tilt) * lerp;
 
   state.tempo = state.baseTempo + Math.min(2.5, state.score * 0.04);
   const fallSpeed = 190 * state.tempo;
@@ -493,9 +520,8 @@ function drawPlayer() {
 
   ctx.save();
   ctx.translate(p.x, p.y);
-  if (p.landSquash > 0) {
-    ctx.scale(1 + p.landSquash * 0.22, 1 - p.landSquash * 0.18);
-  }
+  ctx.rotate(p.tilt);
+  ctx.scale(p.scaleX, p.scaleY);
   ctx.shadowColor = pPhase.glow;
   ctx.shadowBlur = 18;
 
@@ -520,9 +546,10 @@ function drawPlayer() {
     ctx.closePath();
     ctx.fill();
   } else if (p.animState === "running") {
-    // Forward lean + animated geometric legs
+    // Smooth run bob + animated geometric legs
     const stride = Math.sin(p.animTime * 18);
-    ctx.rotate(p.facing * 0.14);
+    const runBob = Math.abs(Math.cos(p.animTime * 18)) * -2.5;
+    ctx.translate(0, runBob);
 
     // Body hexagon/diamond
     ctx.fillStyle = pPhase.color;
@@ -548,9 +575,8 @@ function drawPlayer() {
     ctx.moveTo(4, 10);
     ctx.lineTo(4 - stride * 9, 19);
     ctx.stroke();
-  } else {
-    // Jumping: stretched aerodynamic diamond + thruster flame
-    ctx.scale(0.88, 1.18);
+  } else if (p.animState === "jumping") {
+    // Jumping: upward diamond + thruster flame
     ctx.fillStyle = pPhase.color;
     ctx.beginPath();
     ctx.moveTo(0, -18);
@@ -560,7 +586,6 @@ function drawPlayer() {
     ctx.closePath();
     ctx.fill();
 
-    // Thruster triangle underneath
     const flicker = 6 + Math.abs(Math.sin(p.animTime * 30)) * 8;
     ctx.fillStyle = "#ffffff";
     ctx.beginPath();
@@ -569,6 +594,20 @@ function drawPlayer() {
     ctx.lineTo(0, 14 + flicker);
     ctx.closePath();
     ctx.fill();
+  } else {
+    // Falling: flared air-brake fins
+    ctx.fillStyle = pPhase.color;
+    ctx.beginPath();
+    ctx.moveTo(0, -14);
+    ctx.lineTo(15, 2);
+    ctx.lineTo(7, 14);
+    ctx.lineTo(-7, 14);
+    ctx.lineTo(-15, 2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-4, -3, 8, 4);
   }
 
   ctx.restore();
