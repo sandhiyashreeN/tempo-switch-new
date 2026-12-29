@@ -64,12 +64,17 @@ const state = {
   player: {
     x: viewWidth / 2,
     y: viewHeight - 72,
+    vx: 0,
     vy: 0,
     radius: 16,
     speed: 340,
+    accel: 2200,
+    friction: 1800,
     jumpForce: -460,
     gravity: 1300,
+    maxFallSpeed: 720,
     onGround: true,
+    landSquash: 0,
     animState: "idle",
     animTime: 0,
     facing: 1,
@@ -101,8 +106,10 @@ function resetGame() {
   ];
   state.player.x = viewWidth / 2;
   state.player.y = viewHeight - 72;
+  state.player.vx = 0;
   state.player.vy = 0;
   state.player.onGround = true;
+  state.player.landSquash = 0;
   state.player.animState = "idle";
   state.player.phase = 0;
   state.paused = false;
@@ -220,29 +227,32 @@ function update(dt) {
   p.animTime += dt * state.tempo;
 
   const effectiveSpeed = p.speed * (state.tempo / state.baseTempo);
-  let moving = false;
+  let inputDir = 0;
   if (state.keys.left) {
-    p.x -= effectiveSpeed * dt;
-    p.facing = -1;
-    moving = true;
+    inputDir = -1;
     state.mouseTargetX = null;
-  }
-  if (state.keys.right) {
-    p.x += effectiveSpeed * dt;
-    p.facing = 1;
-    moving = true;
+  } else if (state.keys.right) {
+    inputDir = 1;
     state.mouseTargetX = null;
-  }
-  if (!state.keys.left && !state.keys.right && state.mouseTargetX !== null) {
+  } else if (state.mouseTargetX !== null) {
     const dx = state.mouseTargetX - p.x;
-    if (Math.abs(dx) > 4) {
-      const step = Math.sign(dx) * Math.min(Math.abs(dx), effectiveSpeed * dt);
-      p.x += step;
-      p.facing = Math.sign(dx);
-      moving = true;
-    }
+    if (Math.abs(dx) > 6) inputDir = Math.sign(dx);
   }
+
+  if (inputDir !== 0) {
+    p.vx += inputDir * p.accel * state.tempo * dt;
+    p.vx = Math.max(-effectiveSpeed, Math.min(effectiveSpeed, p.vx));
+    p.facing = inputDir;
+  } else {
+    const drop = p.friction * state.tempo * dt;
+    if (Math.abs(p.vx) <= drop) p.vx = 0;
+    else p.vx -= Math.sign(p.vx) * drop;
+  }
+
+  const moving = Math.abs(p.vx) > 15;
+  p.x += p.vx * dt;
   p.x = Math.max(p.radius + 8, Math.min(viewWidth - p.radius - 8, p.x));
+  if (p.landSquash > 0) p.landSquash = Math.max(0, p.landSquash - dt * 6);
 
   // Moving platforms update & landing check
   let onPlatform = false;
@@ -261,6 +271,10 @@ function update(dt) {
       p.y + p.radius <= plat.y + plat.height + 10;
 
     if (landing) {
+      if (!p.onGround && p.vy > 80) {
+        p.landSquash = 1;
+        spawnParticles(p.x, plat.y, "#ffffff", 6);
+      }
       p.y = plat.y - p.radius;
       p.vy = 0;
       p.onGround = true;
@@ -274,9 +288,13 @@ function update(dt) {
   if (!onPlatform) {
     if (p.y < groundY || p.vy < 0) {
       p.onGround = false;
-      p.vy += p.gravity * state.tempo * dt;
+      p.vy = Math.min(p.maxFallSpeed, p.vy + p.gravity * state.tempo * dt);
       p.y += p.vy * state.tempo * dt;
       if (p.y >= groundY) {
+        if (p.vy > 80) {
+          p.landSquash = 1;
+          spawnParticles(p.x, groundY + p.radius, "#ffffff", 6);
+        }
         p.y = groundY;
         p.vy = 0;
         p.onGround = true;
@@ -472,6 +490,9 @@ function drawPlayer() {
 
   ctx.save();
   ctx.translate(p.x, p.y);
+  if (p.landSquash > 0) {
+    ctx.scale(1 + p.landSquash * 0.22, 1 - p.landSquash * 0.18);
+  }
   ctx.shadowColor = pPhase.glow;
   ctx.shadowBlur = 18;
 
