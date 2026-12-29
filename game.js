@@ -63,6 +63,8 @@ const state = {
   timeLeft: 60,
   levelNumber: 2,
   statusText: "READY",
+  tutorialStep: 0,
+  tutorialTimer: 0,
   lastTime: 0,
   spawnTimer: 0,
   beatTime: 0,
@@ -139,6 +141,8 @@ function resetGame() {
   state.player.animState = "idle";
   state.player.phase = 0;
   state.paused = false;
+  state.tutorialStep = 0;
+  state.tutorialTimer = 0;
   updateHud();
 }
 
@@ -158,6 +162,10 @@ function updateHud() {
 function switchPhase() {
   if (!state.running || state.paused) return;
   state.player.phase = state.player.phase === 0 ? 1 : 0;
+  if (state.levelNumber === 1 && state.tutorialStep === 0) {
+    state.tutorialStep = 1;
+    state.tutorialTimer = 0;
+  }
   spawnParticles(state.player.x, state.player.y, PHASES[state.player.phase].color, 10);
 }
 
@@ -293,6 +301,13 @@ function update(dt) {
   timerEl.textContent = `${Math.ceil(state.timeLeft)}s`;
 
   state.beatTime += dt * state.tempo * 2.2;
+  if (state.levelNumber === 1 && state.tutorialStep > 0 && state.tutorialStep < 3) {
+    state.tutorialTimer += dt;
+    if (state.tutorialTimer > 3.5) {
+      state.tutorialStep += 1;
+      state.tutorialTimer = 0;
+    }
+  }
   const p = state.player;
   p.animTime += dt * state.tempo;
 
@@ -775,6 +790,26 @@ function drawPlayer() {
   }
 
   drawPlayer();
+
+  // Level 1 interactive tutorial prompt
+  if (state.levelNumber === 1 && state.running && state.tutorialStep < 3) {
+    const messages = [
+      "PRESS SPACE OR CLICK TO SWITCH PHASE",
+      "MATCH BARRIER COLOR TO PASS THROUGH!",
+      "PRESS 1 / 2 / 3 TO CHANGE TEMPO"
+    ];
+    ctx.save();
+    ctx.font = "bold 13px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(7, 9, 16, 0.78)";
+    ctx.fillRect(viewWidth / 2 - 165, 22, 330, 30);
+    ctx.strokeStyle = "#00e5ff";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(viewWidth / 2 - 165, 22, 330, 30);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(messages[state.tutorialStep], viewWidth / 2, 42);
+    ctx.restore();
+  }
 
   // Particles
   for (const pt of state.particles) {
