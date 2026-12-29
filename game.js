@@ -221,6 +221,14 @@ function togglePause() {
   }
 }
 
+function circleIntersectsRect(cx, cy, r, rx, ry, rw, rh) {
+  const closestX = Math.max(rx, Math.min(cx, rx + rw));
+  const closestY = Math.max(ry, Math.min(cy, ry + rh));
+  const dx = cx - closestX;
+  const dy = cy - closestY;
+  return dx * dx + dy * dy < r * r;
+}
+
 function update(dt) {
   state.beatTime += dt * state.tempo * 2.2;
   const p = state.player;
@@ -254,7 +262,15 @@ function update(dt) {
   p.x = Math.max(p.radius + 8, Math.min(viewWidth - p.radius - 8, p.x));
   if (p.landSquash > 0) p.landSquash = Math.max(0, p.landSquash - dt * 6);
 
-  // Moving platforms update & landing check
+  // Swept vertical movement + moving platform landing
+  const prevBottom = p.y + p.radius;
+  const groundY = viewHeight - 72;
+
+  if (!p.onGround || p.vy < 0) {
+    p.vy = Math.min(p.maxFallSpeed, p.vy + p.gravity * state.tempo * dt);
+    p.y += p.vy * state.tempo * dt;
+  }
+
   let onPlatform = false;
   for (const plat of state.platforms) {
     plat.x += plat.vx * state.tempo * dt;
@@ -263,14 +279,12 @@ function update(dt) {
       plat.x = Math.max(12, Math.min(viewWidth - plat.width - 12, plat.x));
     }
 
-    const landing =
-      p.vy >= 0 &&
-      p.x + p.radius * 0.6 > plat.x &&
-      p.x - p.radius * 0.6 < plat.x + plat.width &&
-      p.y + p.radius >= plat.y &&
-      p.y + p.radius <= plat.y + plat.height + 10;
+    const currBottom = p.y + p.radius;
+    const horizOverlap =
+      p.x + p.radius * 0.7 > plat.x && p.x - p.radius * 0.7 < plat.x + plat.width;
+    const crossedTop = prevBottom <= plat.y + 6 && currBottom >= plat.y;
 
-    if (landing) {
+    if (p.vy >= 0 && horizOverlap && crossedTop) {
       if (!p.onGround && p.vy > 80) {
         p.landSquash = 1;
         spawnParticles(p.x, plat.y, "#ffffff", 6);
@@ -280,36 +294,27 @@ function update(dt) {
       p.onGround = true;
       onPlatform = true;
       p.x += plat.vx * state.tempo * dt;
+      break;
     }
   }
 
-  // Jump & gravity physics synchronized with tempo
-  const groundY = viewHeight - 72;
   if (!onPlatform) {
-    if (p.y < groundY || p.vy < 0) {
-      p.onGround = false;
-      p.vy = Math.min(p.maxFallSpeed, p.vy + p.gravity * state.tempo * dt);
-      p.y += p.vy * state.tempo * dt;
-      if (p.y >= groundY) {
-        if (p.vy > 80) {
-          p.landSquash = 1;
-          spawnParticles(p.x, groundY + p.radius, "#ffffff", 6);
-        }
-        p.y = groundY;
-        p.vy = 0;
-        p.onGround = true;
+    if (p.y >= groundY) {
+      if (!p.onGround && p.vy > 80) {
+        p.landSquash = 1;
+        spawnParticles(p.x, groundY + p.radius, "#ffffff", 6);
       }
+      p.y = groundY;
+      p.vy = 0;
+      p.onGround = true;
+    } else if (p.y < groundY) {
+      p.onGround = false;
     }
   }
 
-  // Jump pads
+  // Jump pads (circle-vs-rect)
   for (const pad of state.jumpPads) {
-    if (
-      p.x + p.radius > pad.x &&
-      p.x - p.radius < pad.x + pad.width &&
-      p.y + p.radius >= pad.y &&
-      p.y - p.radius <= pad.y + pad.height
-    ) {
+    if (circleIntersectsRect(p.x, p.y, p.radius, pad.x, pad.y, pad.width, pad.height)) {
       p.vy = p.jumpForce * 1.35;
       p.onGround = false;
       spawnParticles(pad.x + pad.width / 2, pad.y, PHASES[pad.phase].color, 14);
@@ -339,14 +344,16 @@ function update(dt) {
     const obs = state.obstacles[i];
     obs.y += fallSpeed * dt;
 
-    // Collision check with player
-    const withinY = p.y + p.radius > obs.y && p.y - p.radius < obs.y + obs.height;
-    if (withinY) {
-      const inGap = p.x - p.radius > obs.gapX && p.x + p.radius < obs.gapX + obs.gapWidth;
-      if (!inGap && p.phase !== obs.phase) {
-        gameOver();
-        return;
-      }
+    // Accurate circle-vs-rect collision with left & right barrier segments
+    const hitLeft = obs.gapX > 0 && circleIntersectsRect(p.x, p.y, p.radius, 0, obs.y, obs.gapX, obs.height);
+    const rightStart = obs.gapX + obs.gapWidth;
+    const hitRight =
+      rightStart < viewWidth &&
+      circleIntersectsRect(p.x, p.y, p.radius, rightStart, obs.y, viewWidth - rightStart, obs.height);
+
+    if ((hitLeft || hitRight) && p.phase !== obs.phase) {
+      gameOver();
+      return;
     }
 
     if (!obs.scored && obs.y > p.y + p.radius) {
@@ -367,11 +374,7 @@ function update(dt) {
     blk.x += blk.vx * state.tempo * dt;
     if (blk.x <= 8 || blk.x + blk.size >= viewWidth - 8) blk.vx *= -1;
 
-    const hit =
-      p.x + p.radius > blk.x &&
-      p.x - p.radius < blk.x + blk.size &&
-      p.y + p.radius > blk.y &&
-      p.y - p.radius < blk.y + blk.size;
+    const hit = circleIntersectsRect(p.x, p.y, p.radius, blk.x, blk.y, blk.size, blk.size);
 
     if (hit && p.phase !== blk.phase) {
       gameOver();
