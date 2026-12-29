@@ -59,6 +59,7 @@ const state = {
   lastTime: 0,
   spawnTimer: 0,
   beatTime: 0,
+  mouseTargetX: null,
   keys: { left: false, right: false },
   player: {
     x: viewWidth / 2,
@@ -190,11 +191,22 @@ function update(dt) {
     p.x -= p.speed * dt;
     p.facing = -1;
     moving = true;
+    state.mouseTargetX = null;
   }
   if (state.keys.right) {
     p.x += p.speed * dt;
     p.facing = 1;
     moving = true;
+    state.mouseTargetX = null;
+  }
+  if (!state.keys.left && !state.keys.right && state.mouseTargetX !== null) {
+    const dx = state.mouseTargetX - p.x;
+    if (Math.abs(dx) > 4) {
+      const step = Math.sign(dx) * Math.min(Math.abs(dx), p.speed * dt);
+      p.x += step;
+      p.facing = Math.sign(dx);
+      moving = true;
+    }
   }
   p.x = Math.max(p.radius + 8, Math.min(viewWidth - p.radius - 8, p.x));
 
@@ -452,14 +464,19 @@ function loop(now) {
   }
 }
 
+function jumpPlayer() {
+  if (!state.running || state.paused || !state.player.onGround) return;
+  state.player.vy = state.player.jumpForce;
+  state.player.onGround = false;
+  spawnParticles(state.player.x, state.player.y + 14, PHASES[state.player.phase].color, 8);
+}
+
 // Input listeners
 window.addEventListener("keydown", (e) => {
   if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") state.keys.left = true;
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") state.keys.right = true;
-  if ((e.key === "ArrowUp" || e.key === "w" || e.key === "W") && state.running && !state.paused && state.player.onGround) {
-    state.player.vy = state.player.jumpForce;
-    state.player.onGround = false;
-    spawnParticles(state.player.x, state.player.y + 14, PHASES[state.player.phase].color, 8);
+  if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+    jumpPlayer();
   }
 
   if (e.code === "Space") {
@@ -478,8 +495,21 @@ window.addEventListener("keyup", (e) => {
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") state.keys.right = false;
 });
 
-canvas.addEventListener("pointerdown", () => {
-  if (state.running && !state.paused) switchPhase();
+canvas.addEventListener("mousemove", (e) => {
+  if (!state.running || state.paused) return;
+  const rect = canvas.getBoundingClientRect();
+  state.mouseTargetX = e.clientX - rect.left;
+});
+
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+canvas.addEventListener("mousedown", (e) => {
+  if (!state.running || state.paused) return;
+  if (e.button === 0) {
+    switchPhase();
+  } else if (e.button === 2) {
+    jumpPlayer();
+  }
 });
 
 playBtn.addEventListener("click", () => {
