@@ -86,6 +86,7 @@ const state = {
   obstacles: [],
   platforms: [],
   blocks: [],
+  spikes: [],
   orbs: [],
   jumpPads: [],
   particles: []
@@ -99,6 +100,9 @@ function resetGame() {
   state.blocks = [];
   state.orbs = [];
   state.particles = [];
+  state.spikes = [
+    { x: viewWidth * 0.45, y: viewHeight - 72, width: 32, height: 18, vx: 85, phase: 1 }
+  ];
   state.platforms = [
     { x: viewWidth * 0.2, y: viewHeight - 170, width: 100, height: 12, vx: 90, phase: 0 },
     { x: viewWidth * 0.6, y: viewHeight - 250, width: 90, height: 12, vx: -110, phase: 1 }
@@ -165,13 +169,15 @@ function spawnObstacle() {
     scored: false
   });
 
-  // Occasionally spawn a falling block or collectible orb
+  // Occasionally spawn a falling rotating block or collectible orb
   if (Math.random() < 0.55) {
     state.blocks.push({
       x: 24 + Math.random() * (viewWidth - 72),
       y: -60,
       size: 26,
       vx: (Math.random() < 0.5 ? -1 : 1) * (40 + Math.random() * 60),
+      angle: Math.random() * Math.PI * 2,
+      rotSpeed: (Math.random() < 0.5 ? -1 : 1) * (2.2 + Math.random() * 2.5),
       phase: Math.random() < 0.5 ? 0 : 1
     });
   }
@@ -394,11 +400,28 @@ function update(dt) {
     }
   }
 
-  // Falling blocks
+  // Moving spikes (respond to tempo)
+  for (const spk of state.spikes) {
+    spk.x += spk.vx * state.tempo * dt;
+    if (spk.x <= 12 || spk.x + spk.width >= viewWidth - 12) {
+      spk.vx *= -1;
+      spk.x = Math.max(12, Math.min(viewWidth - spk.width - 12, spk.x));
+    }
+    if (
+      circleIntersectsRect(p.x, p.y, p.radius * 0.85, spk.x, spk.y - spk.height, spk.width, spk.height) &&
+      p.phase !== spk.phase
+    ) {
+      gameOver();
+      return;
+    }
+  }
+
+  // Falling rotating blocks
   for (let i = state.blocks.length - 1; i >= 0; i--) {
     const blk = state.blocks[i];
     blk.y += fallSpeed * 1.15 * dt;
     blk.x += blk.vx * state.tempo * dt;
+    blk.angle += blk.rotSpeed * state.tempo * dt;
     if (blk.x <= 8 || blk.x + blk.size >= viewWidth - 8) blk.vx *= -1;
 
     const hit = circleIntersectsRect(p.x, p.y, p.radius, blk.x, blk.y, blk.size, blk.size);
@@ -631,13 +654,36 @@ function drawPlayer() {
     ctx.fillRect(pad.x, pad.y, pad.width, pad.height);
   }
 
-  // Falling blocks
+  // Moving spikes
+  for (const spk of state.spikes) {
+    const phaseInfo = PHASES[spk.phase];
+    ctx.fillStyle = phaseInfo.color;
+    ctx.shadowColor = phaseInfo.glow;
+    ctx.shadowBlur = 12;
+    const teeth = 3;
+    const toothW = spk.width / teeth;
+    for (let t = 0; t < teeth; t++) {
+      const sx = spk.x + t * toothW;
+      ctx.beginPath();
+      ctx.moveTo(sx, spk.y);
+      ctx.lineTo(sx + toothW / 2, spk.y - spk.height);
+      ctx.lineTo(sx + toothW, spk.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // Falling rotating blocks
   for (const blk of state.blocks) {
     const phaseInfo = PHASES[blk.phase];
+    ctx.save();
+    ctx.translate(blk.x + blk.size / 2, blk.y + blk.size / 2);
+    ctx.rotate(blk.angle);
     ctx.fillStyle = phaseInfo.color;
     ctx.shadowColor = phaseInfo.glow;
     ctx.shadowBlur = 10;
-    ctx.fillRect(blk.x, blk.y, blk.size, blk.size);
+    ctx.fillRect(-blk.size / 2, -blk.size / 2, blk.size, blk.size);
+    ctx.restore();
   }
 
   // Collectible orbs
