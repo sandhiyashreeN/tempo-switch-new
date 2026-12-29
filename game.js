@@ -97,6 +97,7 @@ const state = {
   platforms: [],
   blocks: [],
   spikes: [],
+  rotators: [],
   orbs: [],
   jumpPads: [],
   particles: []
@@ -107,7 +108,9 @@ function resetGame() {
   state.tempo = state.baseTempo;
   state.timeLeft = state.baseTime;
   state.spawnTimer = 0;
-  state.obstacles = [];
+  if (state.levelNumber === 1 || state.levelNumber === 2) {
+    state.rotators = [];
+  }
   state.blocks = [];
   state.orbs = [];
   state.particles = [];
@@ -150,6 +153,9 @@ function resetGame() {
     state.jumpPads = [
       { x: viewWidth * 0.14, y: viewHeight - 62, width: 40, height: 10, phase: 0 },
       { x: viewWidth * 0.82, y: viewHeight - 62, width: 40, height: 10, phase: 1 }
+    ];
+    state.rotators = [
+      { x: viewWidth * 0.5, y: viewHeight * 0.42, radius: 28, angle: 0, rotSpeed: 3.4, phase: 1 }
     ];
   }
   state.player.x = viewWidth / 2;
@@ -237,6 +243,19 @@ function spawnObstacle() {
       });
     }
     return;
+  }
+
+  // Complex rhythm pattern in Level 3: syncopated double-barrier
+  if (state.levelNumber === 3 && Math.random() < 0.45) {
+    const altGapX = Math.max(20, Math.min(viewWidth - gapWidth - 20, viewWidth - gapX - gapWidth));
+    state.obstacles.push({
+      y: -90,
+      height: 20,
+      gapX: altGapX,
+      gapWidth,
+      phase: phase === 0 ? 1 : 0,
+      scored: false
+    });
   }
 
   // Occasionally spawn a falling rotating block or collectible orb
@@ -559,6 +578,35 @@ function update(dt) {
     }
   }
 
+  // Rotating hazards (Level 3)
+  for (const rot of state.rotators) {
+    rot.angle += rot.rotSpeed * state.tempo * dt;
+    const dist = Math.hypot(p.x - rot.x, p.y - rot.y);
+    if (dist < p.radius + rot.radius * 0.75 && p.phase !== rot.phase) {
+      gameOver();
+      return;
+    }
+  }
+
+  // Rotating hazards
+  for (const rot of state.rotators) {
+    const phaseInfo = PHASES[rot.phase];
+    ctx.save();
+    ctx.translate(rot.x, rot.y);
+    ctx.rotate(rot.angle);
+    ctx.strokeStyle = phaseInfo.color;
+    ctx.lineWidth = 5;
+    ctx.shadowColor = phaseInfo.glow;
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.moveTo(-rot.radius, 0);
+    ctx.lineTo(rot.radius, 0);
+    ctx.moveTo(0, -rot.radius);
+    ctx.lineTo(0, rot.radius);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // Moving spikes (respond to tempo)
   for (const spk of state.spikes) {
     spk.x += spk.vx * state.tempo * dt;
@@ -837,6 +885,25 @@ function drawPlayer() {
     ctx.shadowColor = phaseInfo.glow;
     ctx.shadowBlur = 14;
     ctx.fillRect(pad.x, pad.y, pad.width, pad.height);
+  }
+
+  // Rotating hazards
+  for (const rot of state.rotators) {
+    const phaseInfo = PHASES[rot.phase];
+    ctx.save();
+    ctx.translate(rot.x, rot.y);
+    ctx.rotate(rot.angle);
+    ctx.strokeStyle = phaseInfo.color;
+    ctx.lineWidth = 5;
+    ctx.shadowColor = phaseInfo.glow;
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.moveTo(-rot.radius, 0);
+    ctx.lineTo(rot.radius, 0);
+    ctx.moveTo(0, -rot.radius);
+    ctx.lineTo(0, rot.radius);
+    ctx.stroke();
+    ctx.restore();
   }
 
   // Moving spikes
