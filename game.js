@@ -63,8 +63,15 @@ const state = {
   player: {
     x: viewWidth / 2,
     y: viewHeight - 72,
+    vy: 0,
     radius: 16,
     speed: 340,
+    jumpForce: -460,
+    gravity: 1300,
+    onGround: true,
+    animState: "idle",
+    animTime: 0,
+    facing: 1,
     phase: 0
   },
   obstacles: [],
@@ -79,6 +86,9 @@ function resetGame() {
   state.particles = [];
   state.player.x = viewWidth / 2;
   state.player.y = viewHeight - 72;
+  state.player.vy = 0;
+  state.player.onGround = true;
+  state.player.animState = "idle";
   state.player.phase = 0;
   state.paused = false;
   updateHud();
@@ -173,9 +183,41 @@ function togglePause() {
 function update(dt) {
   state.beatTime += dt * state.tempo * 2.2;
   const p = state.player;
-  if (state.keys.left) p.x -= p.speed * dt;
-  if (state.keys.right) p.x += p.speed * dt;
+  p.animTime += dt;
+
+  let moving = false;
+  if (state.keys.left) {
+    p.x -= p.speed * dt;
+    p.facing = -1;
+    moving = true;
+  }
+  if (state.keys.right) {
+    p.x += p.speed * dt;
+    p.facing = 1;
+    moving = true;
+  }
   p.x = Math.max(p.radius + 8, Math.min(viewWidth - p.radius - 8, p.x));
+
+  // Jump & gravity physics
+  const groundY = viewHeight - 72;
+  if (!p.onGround) {
+    p.vy += p.gravity * dt;
+    p.y += p.vy * dt;
+    if (p.y >= groundY) {
+      p.y = groundY;
+      p.vy = 0;
+      p.onGround = true;
+    }
+  }
+
+  // Determine animation state
+  if (!p.onGround) {
+    p.animState = "jumping";
+  } else if (moving) {
+    p.animState = "running";
+  } else {
+    p.animState = "idle";
+  }
 
   state.tempo = state.baseTempo + Math.min(2.5, state.score * 0.04);
   const fallSpeed = 190 * state.tempo;
@@ -301,21 +343,91 @@ function draw() {
     }
   }
 
-  // Player
+function drawPlayer() {
   const p = state.player;
   const pPhase = PHASES[p.phase];
+
+  ctx.save();
+  ctx.translate(p.x, p.y);
   ctx.shadowColor = pPhase.glow;
   ctx.shadowBlur = 18;
-  ctx.fillStyle = pPhase.color;
-  ctx.beginPath();
-  ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-  ctx.fill();
 
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = "#ffffff";
-  ctx.beginPath();
-  ctx.arc(p.x, p.y, p.radius * 0.42, 0, Math.PI * 2);
-  ctx.fill();
+  if (p.animState === "idle") {
+    // Gentle breathing bob + rotating outer diamond
+    const bob = Math.sin(p.animTime * 4) * 3;
+    ctx.translate(0, bob);
+
+    ctx.strokeStyle = pPhase.color;
+    ctx.lineWidth = 2;
+    ctx.save();
+    ctx.rotate(p.animTime * 1.4);
+    ctx.strokeRect(-11, -11, 22, 22);
+    ctx.restore();
+
+    // Inner core triangle
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(8, 7);
+    ctx.lineTo(-8, 7);
+    ctx.closePath();
+    ctx.fill();
+  } else if (p.animState === "running") {
+    // Forward lean + animated geometric legs
+    const stride = Math.sin(p.animTime * 18);
+    ctx.rotate(p.facing * 0.14);
+
+    // Body hexagon/diamond
+    ctx.fillStyle = pPhase.color;
+    ctx.beginPath();
+    ctx.moveTo(0, -16);
+    ctx.lineTo(13, -2);
+    ctx.lineTo(9, 10);
+    ctx.lineTo(-9, 10);
+    ctx.lineTo(-13, -2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Visor
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(p.facing > 0 ? 1 : -9, -7, 8, 4);
+
+    // Animated geometric legs
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-4, 10);
+    ctx.lineTo(-4 + stride * 9, 19);
+    ctx.moveTo(4, 10);
+    ctx.lineTo(4 - stride * 9, 19);
+    ctx.stroke();
+  } else {
+    // Jumping: stretched aerodynamic diamond + thruster flame
+    ctx.scale(0.88, 1.18);
+    ctx.fillStyle = pPhase.color;
+    ctx.beginPath();
+    ctx.moveTo(0, -18);
+    ctx.lineTo(14, 0);
+    ctx.lineTo(0, 14);
+    ctx.lineTo(-14, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Thruster triangle underneath
+    const flicker = 6 + Math.abs(Math.sin(p.animTime * 30)) * 8;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.moveTo(-5, 14);
+    ctx.lineTo(5, 14);
+    ctx.lineTo(0, 14 + flicker);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+  drawPlayer();
 
   // Particles
   for (const pt of state.particles) {
@@ -344,6 +456,11 @@ function loop(now) {
 window.addEventListener("keydown", (e) => {
   if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") state.keys.left = true;
   if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") state.keys.right = true;
+  if ((e.key === "ArrowUp" || e.key === "w" || e.key === "W") && state.running && !state.paused && state.player.onGround) {
+    state.player.vy = state.player.jumpForce;
+    state.player.onGround = false;
+    spawnParticles(state.player.x, state.player.y + 14, PHASES[state.player.phase].color, 8);
+  }
 
   if (e.code === "Space") {
     e.preventDefault();
