@@ -42,12 +42,17 @@ body {
 .hud {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 10px 12px;
+}
+
+.hud-item .status-value {
+  font-size: 0.95rem;
+  color: var(--cyan);
 }
 
 .hud-item {

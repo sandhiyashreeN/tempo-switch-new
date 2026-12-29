@@ -27,6 +27,8 @@ const scoreEl = document.getElementById("score");
 const highScoreEl = document.getElementById("high-score");
 const tempoEl = document.getElementById("tempo");
 const timerEl = document.getElementById("timer");
+const levelNumEl = document.getElementById("level-num");
+const statusTextEl = document.getElementById("status-text");
 const overlay = document.getElementById("overlay");
 const overlayTitle = document.getElementById("overlay-title");
 const overlaySubtitle = document.getElementById("overlay-subtitle");
@@ -59,6 +61,8 @@ const state = {
   tempo: 1,
   baseTime: 60,
   timeLeft: 60,
+  levelNumber: 2,
+  statusText: "READY",
   lastTime: 0,
   spawnTimer: 0,
   beatTime: 0,
@@ -131,6 +135,8 @@ function updateHud() {
   scoreEl.textContent = state.score;
   tempoEl.textContent = `${state.tempo.toFixed(1)}x`;
   timerEl.textContent = `${Math.max(0, Math.ceil(state.timeLeft))}s`;
+  levelNumEl.textContent = state.levelNumber;
+  statusTextEl.textContent = state.statusText;
   if (state.score > highScore) {
     highScore = state.score;
     highScoreEl.textContent = highScore;
@@ -199,6 +205,8 @@ function spawnObstacle() {
 function startGame() {
   resetGame();
   state.running = true;
+  state.statusText = "PLAYING";
+  updateHud();
   state.lastTime = performance.now();
   overlay.classList.add("hidden");
   requestAnimationFrame(loop);
@@ -211,6 +219,8 @@ function showView(view) {
 
 function gameOver(reason = "GAME OVER") {
   state.running = false;
+  state.statusText = reason;
+  updateHud();
   spawnParticles(state.player.x, state.player.y, "#ffffff", 24);
   overlayTitle.textContent = reason;
   overlaySubtitle.innerHTML = `Final Score: <strong>${state.score}</strong><br />Press <strong>PLAY</strong> or <strong>SPACE</strong> to try again.`;
@@ -222,6 +232,8 @@ function gameOver(reason = "GAME OVER") {
 function togglePause() {
   if (!state.running) return;
   state.paused = !state.paused;
+  state.statusText = state.paused ? "PAUSED" : "PLAYING";
+  updateHud();
   if (state.paused) {
     overlayTitle.textContent = "PAUSED";
     overlaySubtitle.textContent = "Press P to resume or choose an option.";
@@ -852,6 +864,7 @@ levelCards.forEach((card) => {
   card.addEventListener("click", () => {
     levelCards.forEach((c) => c.classList.remove("active"));
     card.classList.add("active");
+    state.levelNumber = Number(card.dataset.level || 2);
     state.baseTime = Number(card.dataset.time || 60);
     state.timeLeft = state.baseTime;
     setTempoMode(Number(card.dataset.tempo || 1), Number(card.dataset.speed || 340));
