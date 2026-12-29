@@ -389,7 +389,7 @@ exitBtn.addEventListener("click", () => {
 
 backBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
-    overlayTitle.textContent = "TEMPO SWITCH";
+    overlayTitle.textContent = "G0364: TEMPO SWITCH";
     playBtn.textContent = state.paused ? "RESUME" : "PLAY";
     showView(menuView);
   });
