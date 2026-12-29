@@ -296,6 +296,8 @@ function update(dt) {
     if (p.vy >= 0 && horizOverlap && crossedTop) {
       if (!p.onGround && p.vy > 80) {
         p.landSquash = 1;
+        state.score += 1;
+        updateHud();
         spawnParticles(p.x, plat.y, "#ffffff", 6);
       }
       p.y = plat.y - p.radius;
@@ -311,6 +313,8 @@ function update(dt) {
     if (p.y >= groundY) {
       if (!p.onGround && p.vy > 80) {
         p.landSquash = 1;
+        state.score += 1;
+        updateHud();
         spawnParticles(p.x, groundY + p.radius, "#ffffff", 6);
       }
       p.y = groundY;
@@ -391,7 +395,11 @@ function update(dt) {
 
     if (!obs.scored && obs.y > p.y + p.radius) {
       obs.scored = true;
-      state.score += 1;
+      const matchedPhase = p.phase === obs.phase;
+      state.score += matchedPhase ? 2 : 1;
+      if (matchedPhase) {
+        spawnParticles(p.x, p.y, PHASES[p.phase].color, 10);
+      }
       updateHud();
     }
 
@@ -429,6 +437,11 @@ function update(dt) {
     if (hit && p.phase !== blk.phase) {
       gameOver();
       return;
+    }
+    if (!blk.scored && blk.y > p.y + p.radius) {
+      blk.scored = true;
+      state.score += p.phase === blk.phase ? 2 : 1;
+      updateHud();
     }
     if (blk.y > viewHeight + 40) state.blocks.splice(i, 1);
   }
