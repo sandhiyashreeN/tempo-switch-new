@@ -250,6 +250,11 @@ canvas {
   font-weight: 700;
 }
 
+.red-text {
+  color: #ff3b5c;
+  font-weight: 700;
+}
+
 .level-grid {
   width: 100%;
   display: grid;

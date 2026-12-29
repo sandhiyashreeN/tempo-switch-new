@@ -65,6 +65,7 @@ const state = {
   statusText: "READY",
   tutorialStep: 0,
   tutorialTimer: 0,
+  tempoShiftTimer: 0,
   lastTime: 0,
   spawnTimer: 0,
   beatTime: 0,
@@ -506,8 +507,19 @@ function update(dt) {
   p.scaleY += (targetScaleY - p.scaleY) * lerp;
   p.tilt += (targetTilt - p.tilt) * lerp;
 
+  // Level 3 (Hard Red): frequent automatic tempo changes
+  if (state.levelNumber === 3) {
+    state.tempoShiftTimer += dt;
+    if (state.tempoShiftTimer >= 5) {
+      state.tempoShiftTimer = 0;
+      const tempos = [1.2, 1.5, 1.85];
+      state.baseTempo = tempos[Math.floor(Math.random() * tempos.length)];
+      spawnParticles(p.x, p.y, "#ff3b5c", 10);
+    }
+  }
+
   state.tempo = state.baseTempo + Math.min(2.5, state.score * 0.04);
-  const fallSpeed = 190 * state.tempo;
+  const fallSpeed = (state.levelNumber === 3 ? 235 : 190) * state.tempo;
   const spawnInterval = Math.max(0.55, 1.35 - (state.tempo - 1) * 0.25);
 
   state.spawnTimer += dt;
@@ -624,9 +636,12 @@ function drawBackground() {
   // Geometric diamond/grid lattice
   ctx.save();
   const isPurpleTheme = state.levelNumber === 2;
-  ctx.strokeStyle = isPurpleTheme
-    ? `rgba(184, 77, 255, ${0.08 + beatPulse * 0.06})`
-    : `rgba(0, 229, 255, ${0.06 + beatPulse * 0.05})`;
+  const isRedTheme = state.levelNumber === 3;
+  ctx.strokeStyle = isRedTheme
+    ? `rgba(255, 59, 92, ${0.09 + beatPulse * 0.07})`
+    : isPurpleTheme
+      ? `rgba(184, 77, 255, ${0.08 + beatPulse * 0.06})`
+      : `rgba(0, 229, 255, ${0.06 + beatPulse * 0.05})`;
   ctx.lineWidth = 1;
   const step = 48;
   for (let x = -step; x < viewWidth + step; x += step) {
