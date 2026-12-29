@@ -21,6 +21,10 @@
         <span class="label">TEMPO</span>
         <span id="tempo" class="value">1.0x</span>
       </div>
+      <div class="hud-item">
+        <span class="label">TIME</span>
+        <span id="timer" class="value">60s</span>
+      </div>
     </header>
 
     <div class="canvas-container">
@@ -53,17 +57,17 @@
 
         <div id="levels-view" class="sub-view hidden">
           <div class="level-grid">
-            <button class="level-card" data-tempo="0.7" data-speed="240">
+            <button class="level-card" data-tempo="0.7" data-speed="240" data-time="45">
               <span class="level-name">SLOW</span>
-              <span class="level-speed">0.7x Tempo</span>
+              <span class="level-speed">0.7x • 45s</span>
             </button>
-            <button class="level-card active" data-tempo="1.0" data-speed="340">
+            <button class="level-card active" data-tempo="1.0" data-speed="340" data-time="60">
               <span class="level-name">NORMAL</span>
-              <span class="level-speed">1.0x Tempo</span>
+              <span class="level-speed">1.0x • 60s</span>
             </button>
-            <button class="level-card" data-tempo="1.5" data-speed="460">
+            <button class="level-card" data-tempo="1.5" data-speed="460" data-time="75">
               <span class="level-name">FAST</span>
-              <span class="level-speed">1.5x Tempo</span>
+              <span class="level-speed">1.5x • 75s</span>
             </button>
           </div>
           <button class="btn btn-secondary back-btn">BACK</button>

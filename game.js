@@ -26,6 +26,7 @@ function resizeCanvas() {
 const scoreEl = document.getElementById("score");
 const highScoreEl = document.getElementById("high-score");
 const tempoEl = document.getElementById("tempo");
+const timerEl = document.getElementById("timer");
 const overlay = document.getElementById("overlay");
 const overlayTitle = document.getElementById("overlay-title");
 const overlaySubtitle = document.getElementById("overlay-subtitle");
@@ -56,6 +57,8 @@ const state = {
   score: 0,
   baseTempo: 1,
   tempo: 1,
+  baseTime: 60,
+  timeLeft: 60,
   lastTime: 0,
   spawnTimer: 0,
   beatTime: 0,
@@ -95,6 +98,7 @@ const state = {
 function resetGame() {
   state.score = 0;
   state.tempo = state.baseTempo;
+  state.timeLeft = state.baseTime;
   state.spawnTimer = 0;
   state.obstacles = [];
   state.blocks = [];
@@ -126,6 +130,7 @@ function resetGame() {
 function updateHud() {
   scoreEl.textContent = state.score;
   tempoEl.textContent = `${state.tempo.toFixed(1)}x`;
+  timerEl.textContent = `${Math.max(0, Math.ceil(state.timeLeft))}s`;
   if (state.score > highScore) {
     highScore = state.score;
     highScoreEl.textContent = highScore;
@@ -204,10 +209,10 @@ function showView(view) {
   view.classList.remove("hidden");
 }
 
-function gameOver() {
+function gameOver(reason = "GAME OVER") {
   state.running = false;
   spawnParticles(state.player.x, state.player.y, "#ffffff", 24);
-  overlayTitle.textContent = "GAME OVER";
+  overlayTitle.textContent = reason;
   overlaySubtitle.innerHTML = `Final Score: <strong>${state.score}</strong><br />Press <strong>PLAY</strong> or <strong>SPACE</strong> to try again.`;
   playBtn.textContent = "PLAY AGAIN";
   showView(menuView);
@@ -239,6 +244,15 @@ function circleIntersectsRect(cx, cy, r, rx, ry, rw, rh) {
 }
 
 function update(dt) {
+  state.timeLeft -= dt;
+  if (state.timeLeft <= 0) {
+    state.timeLeft = 0;
+    updateHud();
+    gameOver("TIME'S UP!");
+    return;
+  }
+  timerEl.textContent = `${Math.ceil(state.timeLeft)}s`;
+
   state.beatTime += dt * state.tempo * 2.2;
   const p = state.player;
   p.animTime += dt * state.tempo;
@@ -838,6 +852,8 @@ levelCards.forEach((card) => {
   card.addEventListener("click", () => {
     levelCards.forEach((c) => c.classList.remove("active"));
     card.classList.add("active");
+    state.baseTime = Number(card.dataset.time || 60);
+    state.timeLeft = state.baseTime;
     setTempoMode(Number(card.dataset.tempo || 1), Number(card.dataset.speed || 340));
   });
 });
