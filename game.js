@@ -76,6 +76,10 @@ const state = {
     phase: 0
   },
   obstacles: [],
+  platforms: [],
+  blocks: [],
+  orbs: [],
+  jumpPads: [],
   particles: []
 };
 
@@ -84,7 +88,17 @@ function resetGame() {
   state.tempo = state.baseTempo;
   state.spawnTimer = 0;
   state.obstacles = [];
+  state.blocks = [];
+  state.orbs = [];
   state.particles = [];
+  state.platforms = [
+    { x: viewWidth * 0.2, y: viewHeight - 170, width: 100, height: 12, vx: 90, phase: 0 },
+    { x: viewWidth * 0.6, y: viewHeight - 250, width: 90, height: 12, vx: -110, phase: 1 }
+  ];
+  state.jumpPads = [
+    { x: viewWidth * 0.18, y: viewHeight - 62, width: 44, height: 10, phase: 0 },
+    { x: viewWidth * 0.78, y: viewHeight - 62, width: 44, height: 10, phase: 1 }
+  ];
   state.player.x = viewWidth / 2;
   state.player.y = viewHeight - 72;
   state.player.vy = 0;
@@ -140,6 +154,25 @@ function spawnObstacle() {
     phase,
     scored: false
   });
+
+  // Occasionally spawn a falling block or collectible orb
+  if (Math.random() < 0.55) {
+    state.blocks.push({
+      x: 24 + Math.random() * (viewWidth - 72),
+      y: -60,
+      size: 26,
+      vx: (Math.random() < 0.5 ? -1 : 1) * (40 + Math.random() * 60),
+      phase: Math.random() < 0.5 ? 0 : 1
+    });
+  }
+  if (Math.random() < 0.65) {
+    state.orbs.push({
+      x: gapX + gapWidth / 2,
+      y: -40,
+      radius: 10,
+      phase: Math.random() < 0.5 ? 0 : 1
+    });
+  }
 }
 
 function startGame() {
@@ -211,15 +244,57 @@ function update(dt) {
   }
   p.x = Math.max(p.radius + 8, Math.min(viewWidth - p.radius - 8, p.x));
 
-  // Jump & gravity physics
-  const groundY = viewHeight - 72;
-  if (!p.onGround) {
-    p.vy += p.gravity * dt;
-    p.y += p.vy * dt;
-    if (p.y >= groundY) {
-      p.y = groundY;
+  // Moving platforms update & landing check
+  let onPlatform = false;
+  for (const plat of state.platforms) {
+    plat.x += plat.vx * state.tempo * dt;
+    if (plat.x <= 12 || plat.x + plat.width >= viewWidth - 12) {
+      plat.vx *= -1;
+      plat.x = Math.max(12, Math.min(viewWidth - plat.width - 12, plat.x));
+    }
+
+    const landing =
+      p.vy >= 0 &&
+      p.x + p.radius * 0.6 > plat.x &&
+      p.x - p.radius * 0.6 < plat.x + plat.width &&
+      p.y + p.radius >= plat.y &&
+      p.y + p.radius <= plat.y + plat.height + 10;
+
+    if (landing) {
+      p.y = plat.y - p.radius;
       p.vy = 0;
       p.onGround = true;
+      onPlatform = true;
+      p.x += plat.vx * state.tempo * dt;
+    }
+  }
+
+  // Jump & gravity physics
+  const groundY = viewHeight - 72;
+  if (!onPlatform) {
+    if (p.y < groundY || p.vy < 0) {
+      p.onGround = false;
+      p.vy += p.gravity * dt;
+      p.y += p.vy * dt;
+      if (p.y >= groundY) {
+        p.y = groundY;
+        p.vy = 0;
+        p.onGround = true;
+      }
+    }
+  }
+
+  // Jump pads
+  for (const pad of state.jumpPads) {
+    if (
+      p.x + p.radius > pad.x &&
+      p.x - p.radius < pad.x + pad.width &&
+      p.y + p.radius >= pad.y &&
+      p.y - p.radius <= pad.y + pad.height
+    ) {
+      p.vy = p.jumpForce * 1.35;
+      p.onGround = false;
+      spawnParticles(pad.x + pad.width / 2, pad.y, PHASES[pad.phase].color, 14);
     }
   }
 
@@ -265,6 +340,41 @@ function update(dt) {
     if (obs.y > viewHeight + 40) {
       state.obstacles.splice(i, 1);
     }
+  }
+
+  // Falling blocks
+  for (let i = state.blocks.length - 1; i >= 0; i--) {
+    const blk = state.blocks[i];
+    blk.y += fallSpeed * 1.15 * dt;
+    blk.x += blk.vx * state.tempo * dt;
+    if (blk.x <= 8 || blk.x + blk.size >= viewWidth - 8) blk.vx *= -1;
+
+    const hit =
+      p.x + p.radius > blk.x &&
+      p.x - p.radius < blk.x + blk.size &&
+      p.y + p.radius > blk.y &&
+      p.y - p.radius < blk.y + blk.size;
+
+    if (hit && p.phase !== blk.phase) {
+      gameOver();
+      return;
+    }
+    if (blk.y > viewHeight + 40) state.blocks.splice(i, 1);
+  }
+
+  // Collectible tempo orbs
+  for (let i = state.orbs.length - 1; i >= 0; i--) {
+    const orb = state.orbs[i];
+    orb.y += fallSpeed * 0.9 * dt;
+    const dist = Math.hypot(p.x - orb.x, p.y - orb.y);
+    if (dist < p.radius + orb.radius) {
+      state.score += 3;
+      updateHud();
+      spawnParticles(orb.x, orb.y, PHASES[orb.phase].color, 16);
+      state.orbs.splice(i, 1);
+      continue;
+    }
+    if (orb.y > viewHeight + 30) state.orbs.splice(i, 1);
   }
 
   for (let i = state.particles.length - 1; i >= 0; i--) {
@@ -439,6 +549,55 @@ function drawPlayer() {
 
   ctx.restore();
 }
+
+  // Moving platforms
+  for (const plat of state.platforms) {
+    const phaseInfo = PHASES[plat.phase];
+    ctx.fillStyle = phaseInfo.color;
+    ctx.shadowColor = phaseInfo.glow;
+    ctx.shadowBlur = 12;
+    ctx.fillRect(plat.x, plat.y, plat.width, plat.height);
+  }
+
+  // Jump pads
+  for (const pad of state.jumpPads) {
+    const phaseInfo = PHASES[pad.phase];
+    ctx.fillStyle = phaseInfo.color;
+    ctx.shadowColor = phaseInfo.glow;
+    ctx.shadowBlur = 14;
+    ctx.fillRect(pad.x, pad.y, pad.width, pad.height);
+  }
+
+  // Falling blocks
+  for (const blk of state.blocks) {
+    const phaseInfo = PHASES[blk.phase];
+    ctx.fillStyle = phaseInfo.color;
+    ctx.shadowColor = phaseInfo.glow;
+    ctx.shadowBlur = 10;
+    ctx.fillRect(blk.x, blk.y, blk.size, blk.size);
+  }
+
+  // Collectible orbs
+  for (const orb of state.orbs) {
+    const phaseInfo = PHASES[orb.phase];
+    ctx.save();
+    ctx.translate(orb.x, orb.y);
+    ctx.rotate(state.beatTime * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = phaseInfo.color;
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = phaseInfo.glow;
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.moveTo(0, -orb.radius);
+    ctx.lineTo(orb.radius, 0);
+    ctx.lineTo(0, orb.radius);
+    ctx.lineTo(-orb.radius, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
 
   drawPlayer();
 
