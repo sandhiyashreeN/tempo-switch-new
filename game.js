@@ -217,7 +217,7 @@ function togglePause() {
 function update(dt) {
   state.beatTime += dt * state.tempo * 2.2;
   const p = state.player;
-  p.animTime += dt;
+  p.animTime += dt * state.tempo;
 
   const effectiveSpeed = p.speed * (state.tempo / state.baseTempo);
   let moving = false;
@@ -269,13 +269,13 @@ function update(dt) {
     }
   }
 
-  // Jump & gravity physics
+  // Jump & gravity physics synchronized with tempo
   const groundY = viewHeight - 72;
   if (!onPlatform) {
     if (p.y < groundY || p.vy < 0) {
       p.onGround = false;
-      p.vy += p.gravity * dt;
-      p.y += p.vy * dt;
+      p.vy += p.gravity * state.tempo * dt;
+      p.y += p.vy * state.tempo * dt;
       if (p.y >= groundY) {
         p.y = groundY;
         p.vy = 0;
