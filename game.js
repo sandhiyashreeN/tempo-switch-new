@@ -108,17 +108,28 @@ function resetGame() {
   state.blocks = [];
   state.orbs = [];
   state.particles = [];
-  state.spikes = [
-    { x: viewWidth * 0.45, y: viewHeight - 72, width: 32, height: 18, vx: 85, phase: 1 }
-  ];
-  state.platforms = [
-    { x: viewWidth * 0.2, y: viewHeight - 170, width: 100, height: 12, vx: 90, phase: 0 },
-    { x: viewWidth * 0.6, y: viewHeight - 250, width: 90, height: 12, vx: -110, phase: 1 }
-  ];
-  state.jumpPads = [
-    { x: viewWidth * 0.18, y: viewHeight - 62, width: 44, height: 10, phase: 0 },
-    { x: viewWidth * 0.78, y: viewHeight - 62, width: 44, height: 10, phase: 1 }
-  ];
+  if (state.levelNumber === 1) {
+    // Easy cyan-themed level: simple wide cyan platform & no spikes
+    state.spikes = [];
+    state.platforms = [
+      { x: viewWidth * 0.3, y: viewHeight - 165, width: 135, height: 12, vx: 55, phase: 0 }
+    ];
+    state.jumpPads = [
+      { x: viewWidth * 0.45, y: viewHeight - 62, width: 48, height: 10, phase: 0 }
+    ];
+  } else {
+    state.spikes = [
+      { x: viewWidth * 0.45, y: viewHeight - 72, width: 32, height: 18, vx: 85, phase: 1 }
+    ];
+    state.platforms = [
+      { x: viewWidth * 0.2, y: viewHeight - 170, width: 100, height: 12, vx: 90, phase: 0 },
+      { x: viewWidth * 0.6, y: viewHeight - 250, width: 90, height: 12, vx: -110, phase: 1 }
+    ];
+    state.jumpPads = [
+      { x: viewWidth * 0.18, y: viewHeight - 62, width: 44, height: 10, phase: 0 },
+      { x: viewWidth * 0.78, y: viewHeight - 62, width: 44, height: 10, phase: 1 }
+    ];
+  }
   state.player.x = viewWidth / 2;
   state.player.y = viewHeight - 72;
   state.player.vx = 0;
@@ -167,8 +178,11 @@ function spawnParticles(x, y, color, count = 12) {
 }
 
 function spawnObstacle() {
-  const phase = Math.random() < 0.5 ? 0 : 1;
-  const gapWidth = Math.max(90, Math.min(150, viewWidth * 0.34) - state.tempo * 8);
+  const isEasy = state.levelNumber === 1;
+  const phase = isEasy ? 0 : Math.random() < 0.5 ? 0 : 1;
+  const gapWidth = isEasy
+    ? Math.max(130, viewWidth * 0.42)
+    : Math.max(90, Math.min(150, viewWidth * 0.34) - state.tempo * 8);
   const gapX = 20 + Math.random() * Math.max(20, viewWidth - gapWidth - 40);
 
   state.obstacles.push({
@@ -179,6 +193,19 @@ function spawnObstacle() {
     phase,
     scored: false
   });
+
+  if (isEasy) {
+    // Basic cyan collectible orbs only
+    if (Math.random() < 0.65) {
+      state.orbs.push({
+        x: gapX + gapWidth / 2,
+        y: -40,
+        radius: 10,
+        phase: 0
+      });
+    }
+    return;
+  }
 
   // Occasionally spawn a falling rotating block or collectible orb
   if (Math.random() < 0.55) {
