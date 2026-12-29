@@ -108,9 +108,18 @@ const PHASES = [
 ];
 
 const STORAGE_KEY = "tempo_switch_high_score";
+const UNLOCK_KEY = "tempo_switch_unlocked_level";
 
 let highScore = Number(localStorage.getItem(STORAGE_KEY) || 0);
+let unlockedLevel = Number(localStorage.getItem(UNLOCK_KEY) || 1);
 highScoreEl.textContent = highScore;
+
+function refreshLevelLocks() {
+  levelCards.forEach((card) => {
+    const lvl = Number(card.dataset.level || 1);
+    card.classList.toggle("locked", lvl > unlockedLevel);
+  });
+}
 
 const state = {
   running: false,
@@ -380,6 +389,11 @@ function showView(view) {
 function gameOver(reason = "GAME OVER", isVictory = false) {
   state.running = false;
   state.statusText = isVictory ? "VICTORY" : "FAILED";
+  if (isVictory && state.levelNumber >= unlockedLevel && state.levelNumber < 4) {
+    unlockedLevel = state.levelNumber + 1;
+    localStorage.setItem(UNLOCK_KEY, String(unlockedLevel));
+    refreshLevelLocks();
+  }
   AudioEngine.playGameOver();
   updateHud();
   spawnParticles(state.player.x, state.player.y, isVictory ? "#ffd700" : "#ffffff", 24);
@@ -1146,6 +1160,9 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "p" || e.key === "P") {
     togglePause();
   }
+  if (e.key === "r" || e.key === "R") {
+    startGame();
+  }
 });
 
 window.addEventListener("keyup", (e) => {
@@ -1218,3 +1235,4 @@ levelCards.forEach((card) => {
 
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
+refreshLevelLocks();

@@ -291,6 +291,12 @@ canvas {
   box-shadow: 0 0 18px rgba(255, 46, 147, 0.3);
 }
 
+.level-card.locked {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 .level-name {
   font-weight: 700;
   font-size: 0.9rem;
