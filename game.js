@@ -547,6 +547,7 @@ levelCards.forEach((card) => {
     levelCards.forEach((c) => c.classList.remove("active"));
     card.classList.add("active");
     state.baseTempo = Number(card.dataset.tempo || 1);
+    state.player.speed = Number(card.dataset.speed || 340);
     tempoEl.textContent = `${state.baseTempo.toFixed(1)}x`;
   });
 });
