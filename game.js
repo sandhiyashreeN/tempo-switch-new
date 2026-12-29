@@ -377,15 +377,18 @@ function showView(view) {
   view.classList.remove("hidden");
 }
 
-function gameOver(reason = "GAME OVER") {
+function gameOver(reason = "GAME OVER", isVictory = false) {
   state.running = false;
-  state.statusText = reason;
+  state.statusText = isVictory ? "VICTORY" : "FAILED";
   AudioEngine.playGameOver();
   updateHud();
-  spawnParticles(state.player.x, state.player.y, "#ffffff", 24);
-  overlayTitle.textContent = reason;
-  overlaySubtitle.innerHTML = `Final Score: <strong>${state.score}</strong><br />Press <strong>PLAY</strong> or <strong>SPACE</strong> to try again.`;
-  playBtn.textContent = "PLAY AGAIN";
+  spawnParticles(state.player.x, state.player.y, isVictory ? "#ffd700" : "#ffffff", 24);
+  overlayTitle.textContent = isVictory
+    ? `LEVEL ${state.levelNumber} VICTORY!`
+    : `LEVEL ${state.levelNumber} FAILED`;
+  overlaySubtitle.innerHTML = `${reason}<br />Score: <strong>${state.score}</strong> &bull; Best: <strong>${highScore}</strong>`;
+  playBtn.textContent = isVictory && state.levelNumber < 4 ? "NEXT LEVEL" : "RESTART LEVEL";
+  playBtn.dataset.nextLevel = isVictory && state.levelNumber < 4 ? "true" : "false";
   showView(menuView);
   overlay.classList.remove("hidden");
 }
@@ -436,7 +439,7 @@ function update(dt) {
   if (state.timeLeft <= 0) {
     state.timeLeft = 0;
     updateHud();
-    gameOver("TIME'S UP!");
+    gameOver("You survived the tempo!", true);
     return;
   }
   timerEl.textContent = `${Math.ceil(state.timeLeft)}s`;
@@ -1168,6 +1171,11 @@ canvas.addEventListener("mousedown", (e) => {
 });
 
 playBtn.addEventListener("click", () => {
+  if (playBtn.dataset.nextLevel === "true") {
+    playBtn.dataset.nextLevel = "false";
+    const nextCard = document.querySelector(`.level-card[data-level="${state.levelNumber + 1}"]`);
+    if (nextCard) nextCard.click();
+  }
   if (state.paused) togglePause();
   else startGame();
 });
