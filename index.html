@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tempo Switch — Arcade Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-wrapper">
+    <header class="hud">
+      <div class="hud-item">
+        <span class="label">SCORE</span>
+        <span id="score" class="value">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="label">BEST</span>
+        <span id="high-score" class="value">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="label">TEMPO</span>
+        <span id="tempo" class="value">1.0x</span>
+      </div>
+    </header>
+
+    <div class="canvas-container">
+      <canvas id="gameCanvas" width="480" height="640"></canvas>
+
+      <div id="overlay" class="overlay">
+        <h1 id="overlay-title">TEMPO SWITCH</h1>
+        <p id="overlay-subtitle">
+          Move with <strong>← →</strong> or <strong>A D</strong>.<br />
+          Press <strong>SPACE</strong> to switch phase &amp; pass matching gates!
+        </p>
+        <button id="start-btn" class="btn">START GAME</button>
+      </div>
+    </div>
+
+    <footer class="controls-hint">
+      <span>← / → or A / D: Move</span>
+      <span>SPACE / Click: Switch Phase</span>
+      <span>P: Pause</span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
