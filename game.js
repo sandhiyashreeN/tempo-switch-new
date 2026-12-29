@@ -126,25 +126,29 @@ function resetGame() {
       { x: viewWidth * 0.65, y: viewHeight - 72, width: 32, height: 18, vx: -95, phase: 0 }
     ];
     state.platforms = [
-      { x: viewWidth * 0.15, y: viewHeight - 165, width: 100, height: 12, vx: 95, phase: 0 },
-      { x: viewWidth * 0.55, y: viewHeight - 245, width: 92, height: 12, vx: -110, phase: 1 },
-      { x: viewWidth * 0.35, y: viewHeight - 325, width: 88, height: 12, vx: 125, phase: 0 }
+      { x: viewWidth * 0.15, y: viewHeight - 165, baseY: viewHeight - 165, width: 100, height: 12, vx: 95, shiftAmp: 14, shiftSpeed: 2.2, phase: 0 },
+      { x: viewWidth * 0.55, y: viewHeight - 245, baseY: viewHeight - 245, width: 92, height: 12, vx: -110, shiftAmp: 18, shiftSpeed: 2.6, phase: 1 },
+      { x: viewWidth * 0.35, y: viewHeight - 325, baseY: viewHeight - 325, width: 88, height: 12, vx: 125, shiftAmp: 16, shiftSpeed: 3.0, phase: 0 }
     ];
     state.jumpPads = [
       { x: viewWidth * 0.16, y: viewHeight - 62, width: 44, height: 10, phase: 0 },
       { x: viewWidth * 0.8, y: viewHeight - 62, width: 44, height: 10, phase: 1 }
     ];
   } else {
+    // Hard/Fast level: 3 patrolling spikes + narrow shifting platforms for difficult jumping
     state.spikes = [
-      { x: viewWidth * 0.45, y: viewHeight - 72, width: 32, height: 18, vx: 85, phase: 1 }
+      { x: viewWidth * 0.22, y: viewHeight - 72, width: 32, height: 18, vx: 110, phase: 1 },
+      { x: viewWidth * 0.5, y: viewHeight - 72, width: 32, height: 18, vx: -120, phase: 0 },
+      { x: viewWidth * 0.78, y: viewHeight - 72, width: 32, height: 18, vx: 130, phase: 1 }
     ];
     state.platforms = [
-      { x: viewWidth * 0.2, y: viewHeight - 170, width: 100, height: 12, vx: 90, phase: 0 },
-      { x: viewWidth * 0.6, y: viewHeight - 250, width: 90, height: 12, vx: -110, phase: 1 }
+      { x: viewWidth * 0.15, y: viewHeight - 175, baseY: viewHeight - 175, width: 76, height: 12, vx: 130, shiftAmp: 22, shiftSpeed: 3.2, phase: 0 },
+      { x: viewWidth * 0.62, y: viewHeight - 270, baseY: viewHeight - 270, width: 72, height: 12, vx: -145, shiftAmp: 26, shiftSpeed: 3.6, phase: 1 },
+      { x: viewWidth * 0.35, y: viewHeight - 365, baseY: viewHeight - 365, width: 68, height: 12, vx: 160, shiftAmp: 24, shiftSpeed: 4.0, phase: 0 }
     ];
     state.jumpPads = [
-      { x: viewWidth * 0.18, y: viewHeight - 62, width: 44, height: 10, phase: 0 },
-      { x: viewWidth * 0.78, y: viewHeight - 62, width: 44, height: 10, phase: 1 }
+      { x: viewWidth * 0.14, y: viewHeight - 62, width: 40, height: 10, phase: 0 },
+      { x: viewWidth * 0.82, y: viewHeight - 62, width: 40, height: 10, phase: 1 }
     ];
   }
   state.player.x = viewWidth / 2;
@@ -161,8 +165,12 @@ function resetGame() {
   updateHud();
 }
 
+function addScore(points) {
+  const mult = state.timeLeft <= 15 ? 2 : 1;
+  state.score += points * mult;
+  updateHud();
+}
 function updateHud() {
-  scoreEl.textContent = state.score;
   tempoEl.textContent = `${state.tempo.toFixed(1)}x`;
   timerEl.textContent = `${Math.max(0, Math.ceil(state.timeLeft))}s`;
   levelNumEl.textContent = state.levelNumber;
@@ -297,9 +305,9 @@ function togglePause() {
       { x: viewWidth * 0.65, y: viewHeight - 72, width: 32, height: 18, vx: -95, phase: 0 }
     ];
     state.platforms = [
-      { x: viewWidth * 0.15, y: viewHeight - 165, width: 100, height: 12, vx: 95, phase: 0 },
-      { x: viewWidth * 0.55, y: viewHeight - 245, width: 92, height: 12, vx: -110, phase: 1 },
-      { x: viewWidth * 0.35, y: viewHeight - 325, width: 88, height: 12, vx: 125, phase: 0 }
+      { x: viewWidth * 0.15, y: viewHeight - 165, baseY: viewHeight - 165, width: 100, height: 12, vx: 95, shiftAmp: 14, shiftSpeed: 2.2, phase: 0 },
+      { x: viewWidth * 0.55, y: viewHeight - 245, baseY: viewHeight - 245, width: 92, height: 12, vx: -110, shiftAmp: 18, shiftSpeed: 2.6, phase: 1 },
+      { x: viewWidth * 0.35, y: viewHeight - 325, baseY: viewHeight - 325, width: 88, height: 12, vx: 125, shiftAmp: 16, shiftSpeed: 3.0, phase: 0 }
     ];
     state.jumpPads = [
       { x: viewWidth * 0.16, y: viewHeight - 62, width: 44, height: 10, phase: 0 },
@@ -365,9 +373,9 @@ function update(dt) {
       { x: viewWidth * 0.65, y: viewHeight - 72, width: 32, height: 18, vx: -95, phase: 0 }
     ];
     state.platforms = [
-      { x: viewWidth * 0.15, y: viewHeight - 165, width: 100, height: 12, vx: 95, phase: 0 },
-      { x: viewWidth * 0.55, y: viewHeight - 245, width: 92, height: 12, vx: -110, phase: 1 },
-      { x: viewWidth * 0.35, y: viewHeight - 325, width: 88, height: 12, vx: 125, phase: 0 }
+      { x: viewWidth * 0.15, y: viewHeight - 165, baseY: viewHeight - 165, width: 100, height: 12, vx: 95, shiftAmp: 14, shiftSpeed: 2.2, phase: 0 },
+      { x: viewWidth * 0.55, y: viewHeight - 245, baseY: viewHeight - 245, width: 92, height: 12, vx: -110, shiftAmp: 18, shiftSpeed: 2.6, phase: 1 },
+      { x: viewWidth * 0.35, y: viewHeight - 325, baseY: viewHeight - 325, width: 88, height: 12, vx: 125, shiftAmp: 16, shiftSpeed: 3.0, phase: 0 }
     ];
     state.jumpPads = [
       { x: viewWidth * 0.16, y: viewHeight - 62, width: 44, height: 10, phase: 0 },
@@ -396,6 +404,9 @@ function update(dt) {
   let onPlatform = false;
   for (const plat of state.platforms) {
     plat.x += plat.vx * state.tempo * dt;
+    if (plat.shiftAmp) {
+      plat.y = plat.baseY + Math.sin(state.beatTime * plat.shiftSpeed) * plat.shiftAmp;
+    }
     if (plat.x <= 12 || plat.x + plat.width >= viewWidth - 12) {
       plat.vx *= -1;
       plat.x = Math.max(12, Math.min(viewWidth - plat.width - 12, plat.x));
@@ -459,9 +470,9 @@ function update(dt) {
       { x: viewWidth * 0.65, y: viewHeight - 72, width: 32, height: 18, vx: -95, phase: 0 }
     ];
     state.platforms = [
-      { x: viewWidth * 0.15, y: viewHeight - 165, width: 100, height: 12, vx: 95, phase: 0 },
-      { x: viewWidth * 0.55, y: viewHeight - 245, width: 92, height: 12, vx: -110, phase: 1 },
-      { x: viewWidth * 0.35, y: viewHeight - 325, width: 88, height: 12, vx: 125, phase: 0 }
+      { x: viewWidth * 0.15, y: viewHeight - 165, baseY: viewHeight - 165, width: 100, height: 12, vx: 95, shiftAmp: 14, shiftSpeed: 2.2, phase: 0 },
+      { x: viewWidth * 0.55, y: viewHeight - 245, baseY: viewHeight - 245, width: 92, height: 12, vx: -110, shiftAmp: 18, shiftSpeed: 2.6, phase: 1 },
+      { x: viewWidth * 0.35, y: viewHeight - 325, baseY: viewHeight - 325, width: 88, height: 12, vx: 125, shiftAmp: 16, shiftSpeed: 3.0, phase: 0 }
     ];
     state.jumpPads = [
       { x: viewWidth * 0.16, y: viewHeight - 62, width: 44, height: 10, phase: 0 },
@@ -768,9 +779,9 @@ function drawPlayer() {
       { x: viewWidth * 0.65, y: viewHeight - 72, width: 32, height: 18, vx: -95, phase: 0 }
     ];
     state.platforms = [
-      { x: viewWidth * 0.15, y: viewHeight - 165, width: 100, height: 12, vx: 95, phase: 0 },
-      { x: viewWidth * 0.55, y: viewHeight - 245, width: 92, height: 12, vx: -110, phase: 1 },
-      { x: viewWidth * 0.35, y: viewHeight - 325, width: 88, height: 12, vx: 125, phase: 0 }
+      { x: viewWidth * 0.15, y: viewHeight - 165, baseY: viewHeight - 165, width: 100, height: 12, vx: 95, shiftAmp: 14, shiftSpeed: 2.2, phase: 0 },
+      { x: viewWidth * 0.55, y: viewHeight - 245, baseY: viewHeight - 245, width: 92, height: 12, vx: -110, shiftAmp: 18, shiftSpeed: 2.6, phase: 1 },
+      { x: viewWidth * 0.35, y: viewHeight - 325, baseY: viewHeight - 325, width: 88, height: 12, vx: 125, shiftAmp: 16, shiftSpeed: 3.0, phase: 0 }
     ];
     state.jumpPads = [
       { x: viewWidth * 0.16, y: viewHeight - 62, width: 44, height: 10, phase: 0 },
@@ -868,6 +879,16 @@ function drawPlayer() {
   }
 
   drawPlayer();
+
+  // Countdown Rush banner (final 15s = 2x points)
+  if (state.running && state.timeLeft <= 15) {
+    ctx.save();
+    ctx.font = "bold 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(255, 46, 147, 0.9)";
+    ctx.fillText("FINAL 15s: 2X POINTS!", viewWidth / 2, 18);
+    ctx.restore();
+  }
 
   // Level 1 interactive tutorial prompt
   if (state.levelNumber === 1 && state.running && state.tutorialStep < 3) {
